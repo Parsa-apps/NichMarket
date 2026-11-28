@@ -118,11 +118,13 @@ fun ProToolsScreen(onBack: () -> Unit, onStartExam: (String) -> Unit) {
         if (uri != null) {
             val content = exportContent
             if (content != null) scope.launch(Dispatchers.IO) {
-                runCatching {
+                val writeResult = runCatching {
                     context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(content) }
                         ?: error("Cannot open backup destination")
-                }.onSuccess { withContext(Dispatchers.Main) { snackbar.showSnackbar("نسخه پشتیبان ذخیره شد.") } }
-                 .onFailure { withContext(Dispatchers.Main) { snackbar.showSnackbar("ذخیره فایل انجام نشد.") } }
+                }
+                withContext(Dispatchers.Main) {
+                    snackbar.showSnackbar(if (writeResult.isSuccess) "نسخه پشتیبان ذخیره شد." else "ذخیره فایل انجام نشد.")
+                }
             }
         }
     }
