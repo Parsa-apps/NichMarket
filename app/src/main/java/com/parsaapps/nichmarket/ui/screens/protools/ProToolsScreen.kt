@@ -106,6 +106,8 @@ fun ProToolsScreen(onBack: () -> Unit, onStartExam: (String) -> Unit) {
     var questionCount by rememberSaveable { mutableIntStateOf(20) }
     var examMinutes by rememberSaveable { mutableIntStateOf(30) }
     var exportContent by remember { mutableStateOf<String?>(null) }
+    var pendingRestoreContent by remember { mutableStateOf<String?>(null) }
+    var showRestoreConfirm by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
 
     val createBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -127,8 +129,10 @@ fun ProToolsScreen(onBack: () -> Unit, onStartExam: (String) -> Unit) {
             val content = runCatching { context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } }.getOrNull()
             withContext(Dispatchers.Main) {
                 if (content.isNullOrBlank()) snackbar.showSnackbar("خواندن فایل پشتیبان انجام نشد.")
-                else vm.restoreBackup(content, { scope.launch { snackbar.showSnackbar("بازیابی اطلاعات با موفقیت انجام شد.") } },
-                    { message -> scope.launch { snackbar.showSnackbar(message) } })
+                else {
+                    pendingRestoreContent = content
+                    showRestoreConfirm = true
+                }
             }
         }
     }
@@ -297,6 +301,26 @@ fun ProToolsScreen(onBack: () -> Unit, onStartExam: (String) -> Unit) {
                 }
             }
         }
+    }
+    if (showRestoreConfirm) {
+        AlertDialog(
+            onDismissRequest = { showRestoreConfirm = false; pendingRestoreContent = null },
+            title = { Text("جایگزینی اطلاعات مطالعه؟") },
+            text = { Text("کارنامه‌ها، علاقه‌مندی‌ها، مرور هوشمند، برنامه هفتگی و آزمون‌های ترکیبی فعلی با اطلاعات فایل جایگزین می‌شوند. خریدها و آزمون ناتمام حفظ خواهند شد.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val content = pendingRestoreContent
+                    showRestoreConfirm = false
+                    pendingRestoreContent = null
+                    if (content != null) vm.restoreBackup(content,
+                        { scope.launch { snackbar.showSnackbar("بازیابی اطلاعات با موفقیت انجام شد.") } },
+                        { message -> scope.launch { snackbar.showSnackbar(message) } })
+                }) { Text("بازیابی و جایگزینی") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestoreConfirm = false; pendingRestoreContent = null }) { Text("انصراف") }
+            }
+        )
     }
 }
 
