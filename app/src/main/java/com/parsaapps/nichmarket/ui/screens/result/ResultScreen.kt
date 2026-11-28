@@ -85,8 +85,8 @@ import kotlinx.coroutines.launch
 class ResultViewModel : ViewModel() {
     val results = Graph.userStore.results
     val bookmarks = Graph.userStore.bookmarks
-    val customPacks = Graph.userStore.customPacks
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val customPacks = Graph.userStore.customPacks
 
     fun toggleBookmark(packId: String, questionId: Int, legacy: Boolean) {
         viewModelScope.launch { Graph.userStore.toggleBookmark(packId, questionId, legacy) }
