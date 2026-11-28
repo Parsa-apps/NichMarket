@@ -256,7 +256,7 @@ fun ProToolsScreen(onBack: () -> Unit, onStartExam: (String) -> Unit) {
                         Metric("پاسخ", stats.questions.toString())
                         Metric("دقت", stats.accuracyPercent.toString() + "٪")
                     }
-                    Text("زمان کل مطالعه: " + (stats.durationSeconds / 60).toPersian() + " دقیقه")
+                    Text("زمان کل مطالعه: " + (stats.durationSeconds / 60).toInt().toPersian() + " دقیقه")
                     Text("۷ روز اخیر: " + week.size + " آزمون • " + week.sumOf { it.total } + " سؤال")
                     if (subjectRows.isEmpty()) Text("برای تحلیل سرفصل‌ها، ابتدا چند آزمون ثبت کن.")
                     subjectRows.take(8).forEach { entry ->
