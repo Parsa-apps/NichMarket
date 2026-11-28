@@ -14,6 +14,7 @@ import com.parsaapps.nichmarket.data.model.AppTheme
 import com.parsaapps.nichmarket.data.model.ExamResult
 import com.parsaapps.nichmarket.data.model.WeeklyStudyPlan
 import com.parsaapps.nichmarket.data.model.QuestionPack
+import com.parsaapps.nichmarket.data.model.Question
 import com.parsaapps.nichmarket.data.model.UserBackup
 import kotlinx.coroutines.flow.first
 import com.parsaapps.nichmarket.data.model.bookmarkKey
@@ -36,6 +37,12 @@ class UserStore(private val context: Context, private val store: DataStore<Prefe
     ).takeIf { it >= 0 }
 
     private val json = Json { ignoreUnknownKeys = true }
+
+    private fun isValidBackupQuestion(question: Question): Boolean =
+        question.text.isNotBlank() && question.options.size == 4 &&
+            question.options.all { it.isNotBlank() } &&
+            question.answerIndex in question.options.indices &&
+            !question.explanation.isNullOrBlank()
     private val KEY_PURCHASES = stringPreferencesKey("purchased_skus")
     private val KEY_BOOKMARKS = stringPreferencesKey("bookmarks")
     private val KEY_RESULTS = stringPreferencesKey("results")
@@ -186,7 +193,18 @@ class UserStore(private val context: Context, private val store: DataStore<Prefe
         val backup = json.decodeFromString(UserBackup.serializer(), content)
         require(backup.schemaVersion == 1) { "Unsupported backup version" }
         require(backup.bookmarks.size <= 20_000 && backup.results.size <= 1000 && backup.reviewItems.size <= 50_000 && backup.customPacks.size <= 20) { "Backup limits exceeded" }
-        require(backup.customPacks.all { it.id.startsWith("custom-") && it.questions.isNotEmpty() })
+        require(backup.results.map { it.id }.distinct().size == backup.results.size)
+        require(backup.results.all { result ->
+            result.total >= 0 && result.correct >= 0 && result.wrong >= 0 && result.blank >= 0 &&
+                (result.questionSnapshot == null || result.questionSnapshot.all(::isValidBackupQuestion))
+        }) { "Invalid exam result data" }
+        require(backup.reviewItems.all { it.packId.isNotBlank() && isValidBackupQuestion(it.question) }) { "Invalid review data" }
+        require(backup.customPacks.map { it.id }.distinct().size == backup.customPacks.size)
+        require(backup.customPacks.all { pack ->
+            pack.id.startsWith("custom-") && pack.questions.isNotEmpty() &&
+                pack.questions.size <= 1000 && pack.questions.map { it.id }.distinct().size == pack.questions.size &&
+                pack.questions.all(::isValidBackupQuestion)
+        }) { "Invalid custom exam data" }
         store.edit { prefs ->
             prefs[KEY_BOOKMARKS] = json.encodeToString(ListSerializer(String.serializer()), backup.bookmarks.distinct())
             prefs[KEY_RESULTS] = json.encodeToString(ListSerializer(ExamResult.serializer()), backup.results.take(100))
