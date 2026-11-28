@@ -93,6 +93,7 @@ fun HomeScreen(
     onBookmarks: () -> Unit,
     onResumeExam: (String) -> Unit,
     onReview: () -> Unit,
+    onProTools: () -> Unit,
     onSettings: () -> Unit
 ) {
     val vm: HomeViewModel = viewModel()
@@ -162,6 +163,10 @@ fun HomeScreen(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     QuickAction("مرور هوشمند", "رفع اشکال با فاصله‌گذاری", Icons.Rounded.Refresh, Modifier.weight(1f), onReview)
+                    Spacer(Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    QuickAction("امکانات حرفه‌ای", "برنامه‌ریز و آزمون‌ساز", Icons.Rounded.AutoStories, Modifier.weight(1f), onProTools)
                     Spacer(Modifier.weight(1f))
                 }
                 activeExam?.let { active ->
