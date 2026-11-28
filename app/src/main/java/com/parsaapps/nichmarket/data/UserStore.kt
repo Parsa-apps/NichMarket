@@ -12,6 +12,10 @@ import com.parsaapps.nichmarket.data.model.ActiveExam
 import com.parsaapps.nichmarket.data.model.AppSettings
 import com.parsaapps.nichmarket.data.model.AppTheme
 import com.parsaapps.nichmarket.data.model.ExamResult
+import com.parsaapps.nichmarket.data.model.WeeklyStudyPlan
+import com.parsaapps.nichmarket.data.model.QuestionPack
+import com.parsaapps.nichmarket.data.model.UserBackup
+import kotlinx.coroutines.flow.first
 import com.parsaapps.nichmarket.data.model.bookmarkKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -36,6 +40,8 @@ class UserStore(private val context: Context, private val store: DataStore<Prefe
     private val KEY_BOOKMARKS = stringPreferencesKey("bookmarks")
     private val KEY_RESULTS = stringPreferencesKey("results")
     private val KEY_REVIEW_ITEMS = stringPreferencesKey("spaced_review_items")
+    private val KEY_WEEKLY_PLAN = stringPreferencesKey("weekly_study_plan")
+    private val KEY_CUSTOM_PACKS = stringPreferencesKey("custom_exam_packs")
     private val KEY_ACTIVE_EXAM = stringPreferencesKey("active_exam")
     private val KEY_THEME = stringPreferencesKey("theme_mode")
     private val KEY_LARGE_TEXT = booleanPreferencesKey("large_text")
@@ -85,6 +91,12 @@ class UserStore(private val context: Context, private val store: DataStore<Prefe
         } ?: emptyList()
     }
 
+    val weeklyPlan: Flow<WeeklyStudyPlan?> = store.data.map { prefs ->
+        prefs[KEY_WEEKLY_PLAN]?.let { json.decodeFromString(WeeklyStudyPlan.serializer(), it) }
+    }
+    val customPacks: Flow<List<QuestionPack>> = store.data.map { prefs ->
+        prefs[KEY_CUSTOM_PACKS]?.let { json.decodeFromString(ListSerializer(QuestionPack.serializer()), it) } ?: emptyList()
+    }
     val activeExam: Flow<ActiveExam?> = store.data.map { prefs ->
         prefs[KEY_ACTIVE_EXAM]?.let { json.decodeFromString(ActiveExam.serializer(), it) }
     }
@@ -145,6 +157,50 @@ class UserStore(private val context: Context, private val store: DataStore<Prefe
         }
     }
 
+    suspend fun saveWeeklyPlan(plan: WeeklyStudyPlan) {
+        store.edit { it[KEY_WEEKLY_PLAN] = json.encodeToString(WeeklyStudyPlan.serializer(), plan) }
+    }
+    suspend fun saveCustomPack(pack: QuestionPack) {
+        require(pack.id.startsWith("custom-") && pack.questions.isNotEmpty())
+        store.edit { prefs ->
+            val serializer = ListSerializer(QuestionPack.serializer())
+            val current = prefs[KEY_CUSTOM_PACKS]?.let { json.decodeFromString(serializer, it) } ?: emptyList()
+            prefs[KEY_CUSTOM_PACKS] = json.encodeToString(serializer, (listOf(pack) + current.filterNot { it.id == pack.id }).take(20))
+        }
+    }
+    suspend fun exportBackup(): String {
+        val prefs = store.data.first()
+        val backup = UserBackup(
+            bookmarks = prefs[KEY_BOOKMARKS]?.let { json.decodeFromString(ListSerializer(String.serializer()), it) } ?: emptyList(),
+            results = prefs[KEY_RESULTS]?.let { json.decodeFromString(ListSerializer(ExamResult.serializer()), it) } ?: emptyList(),
+            reviewItems = prefs[KEY_REVIEW_ITEMS]?.let { json.decodeFromString(ListSerializer(com.parsaapps.nichmarket.data.analysis.ReviewItem.serializer()), it) } ?: emptyList(),
+            settings = settings.first(),
+            weeklyPlan = prefs[KEY_WEEKLY_PLAN]?.let { json.decodeFromString(WeeklyStudyPlan.serializer(), it) },
+            customPacks = prefs[KEY_CUSTOM_PACKS]?.let { json.decodeFromString(ListSerializer(QuestionPack.serializer()), it) } ?: emptyList()
+        )
+        return json.encodeToString(UserBackup.serializer(), backup)
+    }
+    /** Restores study data only; purchases and active exam/payment state remain untouched. */
+    suspend fun restoreBackup(content: String) {
+        require(content.length <= 8_000_000) { "Backup file is too large" }
+        val backup = json.decodeFromString(UserBackup.serializer(), content)
+        require(backup.schemaVersion == 1) { "Unsupported backup version" }
+        require(backup.bookmarks.size <= 20_000 && backup.results.size <= 1000 && backup.reviewItems.size <= 50_000 && backup.customPacks.size <= 20) { "Backup limits exceeded" }
+        require(backup.customPacks.all { it.id.startsWith("custom-") && it.questions.isNotEmpty() })
+        store.edit { prefs ->
+            prefs[KEY_BOOKMARKS] = json.encodeToString(ListSerializer(String.serializer()), backup.bookmarks.distinct())
+            prefs[KEY_RESULTS] = json.encodeToString(ListSerializer(ExamResult.serializer()), backup.results.take(100))
+            prefs[KEY_REVIEW_ITEMS] = json.encodeToString(ListSerializer(com.parsaapps.nichmarket.data.analysis.ReviewItem.serializer()), backup.reviewItems.distinctBy { it.key })
+            prefs[KEY_THEME] = backup.settings.theme.name
+            prefs[KEY_LARGE_TEXT] = backup.settings.largeText
+            prefs[KEY_AUTO_ADVANCE] = backup.settings.autoAdvance
+            prefs[KEY_HIDE_TIMER] = backup.settings.hideTimer
+            prefs[KEY_DAILY_GOAL] = backup.settings.dailyGoal.coerceIn(5, 100)
+            prefs[KEY_REDUCE_MOTION] = backup.settings.reduceMotion
+            if (backup.weeklyPlan != null) prefs[KEY_WEEKLY_PLAN] = json.encodeToString(WeeklyStudyPlan.serializer(), backup.weeklyPlan) else prefs.remove(KEY_WEEKLY_PLAN)
+            prefs[KEY_CUSTOM_PACKS] = json.encodeToString(ListSerializer(QuestionPack.serializer()), backup.customPacks)
+        }
+    }
     suspend fun saveReviewItem(item: com.parsaapps.nichmarket.data.analysis.ReviewItem) {
         store.edit { prefs ->
             val serializer = ListSerializer(com.parsaapps.nichmarket.data.analysis.ReviewItem.serializer())
