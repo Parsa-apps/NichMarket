@@ -36,6 +36,7 @@ import com.parsaapps.nichmarket.ui.screens.home.HomeScreen
 import com.parsaapps.nichmarket.ui.screens.result.ResultScreen
 import com.parsaapps.nichmarket.ui.screens.results.ResultsScreen
 import com.parsaapps.nichmarket.ui.screens.review.ReviewScreen
+import com.parsaapps.nichmarket.ui.screens.protools.ProToolsScreen
 import com.parsaapps.nichmarket.ui.screens.settings.SettingsScreen
 
 object Routes {
@@ -43,6 +44,7 @@ object Routes {
     const val BOOKMARKS = "bookmarks"
     const val RESULTS = "results"
     const val REVIEW = "review"
+    const val PRO_TOOLS = "pro_tools"
     const val ABOUT = "about"
     const val SETTINGS = "settings"
     const val CATEGORY = "category/{catId}"
@@ -122,6 +124,7 @@ fun AppRoot(reduceMotion: Boolean = false) {
                     onBookmarks = { navController.navigate(Routes.BOOKMARKS) },
                     onResumeExam = { packId -> navController.navigate(Routes.exam(packId, -1)) },
                     onReview = { navController.navigate(Routes.REVIEW) },
+                    onProTools = { navController.navigate(Routes.PRO_TOOLS) },
                     onSettings = { navController.navigate(Routes.SETTINGS) }
                 )
             }
@@ -160,6 +163,7 @@ fun AppRoot(reduceMotion: Boolean = false) {
                 )
             }
             composable(Routes.REVIEW) { ReviewScreen(onBack = { navController.popBackStack() }) }
+            composable(Routes.PRO_TOOLS) { ProToolsScreen(onBack = { navController.popBackStack() }, onStartExam = { id -> navController.navigate(Routes.exam(id, 0)) }) }
             composable(Routes.BOOKMARKS) {
                 BookmarksScreen()
             }
