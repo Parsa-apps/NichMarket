@@ -85,6 +85,7 @@ import kotlinx.coroutines.launch
 class ResultViewModel : ViewModel() {
     val results = Graph.userStore.results
     val bookmarks = Graph.userStore.bookmarks
+    val customPacks = Graph.userStore.customPacks
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     fun toggleBookmark(packId: String, questionId: Int, legacy: Boolean) {
@@ -99,6 +100,7 @@ fun ResultScreen(resultId: String, onBack: () -> Unit) {
     val context = LocalContext.current
     val results by vm.results.collectAsState(initial = null)
     val bookmarks by vm.bookmarks.collectAsState()
+    val customPacks by vm.customPacks.collectAsState(initial = emptyList())
     val result = remember(resultId, results) { results?.firstOrNull { it.id == resultId } }
 
     if (result == null) {
@@ -114,9 +116,9 @@ fun ResultScreen(resultId: String, onBack: () -> Unit) {
     }
 
     val legacy = result.questionSnapshot == null
-    val pack = remember(result.packId, legacy) {
+    val pack = remember(result.packId, legacy, customPacks) {
         if (legacy) Graph.repository.findLegacyPack(result.packId)
-        else Graph.repository.findPack(result.packId)
+        else Graph.repository.findPack(result.packId) ?: customPacks.firstOrNull { it.id == result.packId }
     }
     val reviewQuestions = result.questionSnapshot ?: pack?.questions.orEmpty()
     val answers = remember(result.id) { result.answers }
