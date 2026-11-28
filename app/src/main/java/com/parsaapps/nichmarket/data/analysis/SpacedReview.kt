@@ -46,7 +46,7 @@ fun scheduleReview(item: ReviewItem, grade: ReviewGrade, now: Long): ReviewItem 
         ReviewGrade.EASY -> {
             val days = when (item.intervalDays) { 0 -> 4; else -> (item.intervalDays * 2.5).toInt().coerceAtLeast(item.intervalDays + 1).coerceAtMost(180) }
             item.copy(intervalDays = days, repetitions = item.repetitions + 1,
-                dueAtEpochMs = now + TimeUnit.DAYS.toMillis(days.toLong()), lastReviewedAtEpochMs = now, markedKnown = true)
+                dueAtEpochMs = now + TimeUnit.DAYS.toMillis(days.toLong()), lastReviewedAtEpochMs = now, markedKnown = false)
         }
     }
     return next
