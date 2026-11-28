@@ -54,6 +54,18 @@ class StudyBackupTest {
         }
     }
 
+    @Test fun rejectsMalformedQuestionsInsideCustomPacks() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val file = File(context.cacheDir, "backup-malformed-${UUID.randomUUID()}.preferences_pb")
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val store = UserStore(context, PreferenceDataStoreFactory.create(scope = scope) { file })
+        val invalid = """{"schemaVersion":1,"customPacks":[{"id":"custom-bad","title":"bad","questions":[{"id":1,"text":"bad","options":["a"],"answerIndex":4}]}]}"""
+        try {
+            assertTrue(runCatching { store.restoreBackup(invalid) }.isFailure)
+            assertTrue(store.customPacks.first().isEmpty())
+        } finally { scope.cancel(); file.delete() }
+    }
+
     @Test fun rejectsUnknownBackupVersion() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val file = File(context.cacheDir, "backup-invalid-${UUID.randomUUID()}.preferences_pb")
