@@ -13,7 +13,7 @@ import kotlin.random.Random
 class MixedExamBuilderTest {
     @Test fun filtersDifficultyAndRemapsIdsAcrossPacks() {
         val q1 = Question(1, "آسان یک", listOf("الف","ب","ج","د"), 0, "شرح", "عمومی", "آسان")
-        val q2 = Question(1, "دشوار یک", listOf("الف","ب","ج","د"), 1, "شرح", "عمومی", "دشوار")
+        val q2 = Question(2, "دشوار یک", listOf("الف","ب","ج","د"), 1, "شرح", "عمومی", "دشوار")
         val q3 = Question(2, "آسان دو", listOf("الف","ب","ج","د"), 2, "شرح", "حقوق", "آسان")
         val packs = listOf(
             QuestionPack("p1", "اول", questions = listOf(q1, q2)),
