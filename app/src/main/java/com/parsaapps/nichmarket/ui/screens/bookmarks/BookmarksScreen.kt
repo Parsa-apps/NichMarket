@@ -64,6 +64,7 @@ private data class BookmarkItem(
 
 class BookmarksViewModel : ViewModel() {
     val bookmarks = Graph.userStore.bookmarks
+    val customPacks = Graph.userStore.customPacks
 
     fun toggle(packId: String, questionId: Int, legacy: Boolean) {
         viewModelScope.launch { Graph.userStore.toggleBookmark(packId, questionId, legacy) }
@@ -74,13 +75,14 @@ class BookmarksViewModel : ViewModel() {
 fun BookmarksScreen() {
     val vm: BookmarksViewModel = viewModel()
     val bookmarks by vm.bookmarks.collectAsState(initial = emptyList())
+    val customPacks by vm.customPacks.collectAsState(initial = emptyList())
     var query by rememberSaveable { mutableStateOf("") }
     var selectedSubject by rememberSaveable { mutableStateOf("") }
     var selectedPack by rememberSaveable { mutableStateOf("") }
     var selectedDifficulty by rememberSaveable { mutableStateOf("") }
     var cards by remember { mutableStateOf<List<BookmarkItem>?>(null) }
 
-    val savedItems = remember(bookmarks) {
+    val savedItems = remember(bookmarks, customPacks) {
         bookmarks.mapNotNull { key ->
             val parts = key.split(":")
             val legacy = parts.size == 2
@@ -88,7 +90,7 @@ fun BookmarksScreen() {
             val packId = parts[if (legacy) 0 else 1]
             val qId = parts[if (legacy) 1 else 2].toIntOrNull() ?: return@mapNotNull null
             val pack = (if (legacy) Graph.repository.findLegacyPack(packId)
-                        else Graph.repository.findPack(packId)) ?: return@mapNotNull null
+                        else Graph.repository.findPack(packId) ?: customPacks.firstOrNull { it.id == packId }) ?: return@mapNotNull null
             val q = pack.questions.firstOrNull { it.id == qId } ?: return@mapNotNull null
             BookmarkItem(key, legacy, pack.id, pack.title, q)
         }
