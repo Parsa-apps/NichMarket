@@ -56,7 +56,7 @@ class ProToolsViewModel : ViewModel() {
                 val owned = purchases.first()
                 val selected = categories.flatMap { it.packages }.filter { it.id in packIds }
                 require(selected.isNotEmpty()) { "حداقل یک بسته انتخاب کنید." }
-                require(selected.all { it.isFree || it.sku in owned }) { "فقط بسته‌های فعال و خریداری‌شده قابل انتخاب‌اند." }
+                require(selected.all { it.isFree || (it.sku != null && it.sku in owned) }) { "فقط بسته‌های فعال و خریداری‌شده قابل انتخاب‌اند." }
                 val gathered = selected.flatMap { pack ->
                     pack.questions.filter { difficulty == "همه" || it.difficulty == difficulty }.map { pack.id to it }
                 }.distinctBy { it.first to it.second.id }
