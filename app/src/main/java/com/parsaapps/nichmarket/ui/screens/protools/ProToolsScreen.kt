@@ -57,16 +57,10 @@ class ProToolsViewModel : ViewModel() {
                 val selected = categories.flatMap { it.packages }.filter { it.id in packIds }
                 require(selected.isNotEmpty()) { "حداقل یک بسته انتخاب کنید." }
                 require(selected.all { it.isFree || (it.sku != null && it.sku in owned) }) { "فقط بسته‌های فعال و خریداری‌شده قابل انتخاب‌اند." }
-                val gathered = selected.flatMap { pack ->
-                    pack.questions.filter { difficulty == "همه" || it.difficulty == difficulty }.map { pack.id to it }
-                }.distinctBy { it.first to it.second.id }
-                require(gathered.isNotEmpty()) { "با این فیلتر، سؤالی پیدا نشد." }
-                val sampled = gathered.shuffled().take(count.coerceIn(5, 100).coerceAtMost(gathered.size))
-                    .mapIndexed { index, pair -> pair.second.copy(id = index + 1) }
                 val id = "custom-" + UUID.randomUUID().toString()
-                val pack = QuestionPack(id = id, title = "آزمون ترکیبی " + sampled.size + " سؤالی",
-                    description = "ساخته‌شده از " + selected.size + " بسته فعال شما",
-                    durationMinutes = minutes.coerceIn(5, 180), questions = sampled)
+                val pack = com.parsaapps.nichmarket.data.analysis.buildMixedExam(
+                    selected, id, difficulty, count.coerceIn(5, 100), minutes.coerceIn(5, 180)
+                )
                 Graph.userStore.saveCustomPack(pack)
                 onReady(id)
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
