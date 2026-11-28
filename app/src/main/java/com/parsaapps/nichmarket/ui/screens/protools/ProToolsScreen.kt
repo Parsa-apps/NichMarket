@@ -239,8 +239,20 @@ fun ProToolsScreen(onBack: () -> Unit, onStartExam: (String) -> Unit) {
                         if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         else Text("ساخت و شروع آزمون ترکیبی")
                     }
-                    if (customPacks.isNotEmpty()) Text(customPacks.size.toString() + " آزمون ترکیبی اخیر روی دستگاه نگهداری می‌شود.",
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (customPacks.isNotEmpty()) {
+                        Text(customPacks.size.toString() + " آزمون ترکیبی اخیر روی دستگاه نگهداری می‌شود.",
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        customPacks.take(5).forEach { saved ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(saved.title, fontWeight = FontWeight.Medium)
+                                    Text(saved.questions.size.toString() + " سؤال • " + saved.durationMinutes + " دقیقه",
+                                        style = MaterialTheme.typography.labelSmall)
+                                }
+                                TextButton(onClick = { onStartExam(saved.id) }) { Text("اجرای دوباره") }
+                            }
+                        }
+                    }
                 }
             }
             item {
