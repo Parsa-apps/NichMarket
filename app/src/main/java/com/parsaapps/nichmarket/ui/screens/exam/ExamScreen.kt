@@ -166,6 +166,7 @@ class ExamViewModel : ViewModel() {
 
     private suspend fun createExam(expectedSessionId: String?) {
         val source = Graph.repository.findPack(requestedPackId)
+            ?: Graph.userStore.customPacks.first().firstOrNull { it.id == requestedPackId }
             ?: throw IllegalStateException("Question pack not found")
         if (source.sku != null && source.sku !in Graph.userStore.purchasedSkus.first()) {
             throw SecurityException("Package is not purchased")
