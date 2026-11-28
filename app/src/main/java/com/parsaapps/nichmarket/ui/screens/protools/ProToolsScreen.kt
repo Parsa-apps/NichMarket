@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
+import java.util.Calendar
 
 class ProToolsViewModel : ViewModel() {
     val categories = Graph.repository.categories
@@ -136,8 +137,30 @@ fun ProToolsScreen(onBack: () -> Unit, onStartExam: (String) -> Unit) {
         }
     }
 
+    LaunchedEffect(settings.dailyGoal) { goal = settings.dailyGoal }
+    LaunchedEffect(plan?.createdAtEpochMs) {
+        plan?.let { goal = it.dailyQuestionGoal; minutes = it.dailyMinutes }
+    }
     val stats = remember(results) { studyStatistics(results) }
-    val week = remember(results) { recentResults(results, 7, System.currentTimeMillis()) }
+    val now = System.currentTimeMillis()
+    val week = remember(results, now) { recentResults(results, 7, now) }
+    val dailyTrend = remember(results, now) {
+        (6 downTo 0).map { offset ->
+            val startCal = Calendar.getInstance().apply {
+                timeInMillis = now
+                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                add(Calendar.DAY_OF_YEAR, -offset)
+            }
+            val start = startCal.timeInMillis
+            val end = (startCal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1); add(Calendar.MILLISECOND, -1) }.timeInMillis
+            val dayResults = results.filter { it.date in start..end }
+            val total = dayResults.sumOf { it.total.coerceAtLeast(0) }
+            val correct = dayResults.sumOf { it.correct.coerceAtLeast(0) }
+            val accuracy = if (total == 0) 0 else (correct * 100 / total).coerceIn(0, 100)
+            val label = when (offset) { 0 -> "امروز"; 1 -> "دیروز"; else -> (7 - offset).toString() + " روز قبل" }
+            Triple(label, total, accuracy)
+        }
+    }
     val subjectRows = remember(results) {
         val totals = mutableMapOf<String, Pair<Int, Int>>()
         results.forEach { result ->
@@ -239,6 +262,17 @@ fun ProToolsScreen(onBack: () -> Unit, onStartExam: (String) -> Unit) {
                     }
                     Text("زمان کل مطالعه: " + (stats.durationSeconds / 60).toInt().toPersian() + " دقیقه")
                     Text("۷ روز اخیر: " + week.size + " آزمون • " + week.sumOf { it.total } + " سؤال")
+                    Text("روند روزانه دقت", fontWeight = FontWeight.SemiBold)
+                    dailyTrend.forEach { day ->
+                        Column(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(day.first, style = MaterialTheme.typography.labelMedium)
+                                Text(if (day.second == 0) "بدون آزمون" else day.third.toString() + "٪ • " + day.second + " سؤال",
+                                    style = MaterialTheme.typography.labelSmall)
+                            }
+                            LinearProgressIndicator(progress = { day.third / 100f }, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
                     if (subjectRows.isEmpty()) Text("برای تحلیل سرفصل‌ها، ابتدا چند آزمون ثبت کن.")
                     subjectRows.take(8).forEach { entry ->
                         val percent = if (entry.value.second == 0) 0 else entry.value.first * 100 / entry.value.second
