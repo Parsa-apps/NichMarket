@@ -52,23 +52,32 @@ fun ReviewScreen(onBack: () -> Unit) {
                     else "عالیه! فعلاً سؤال سررسیدشده‌ای نداری.", modifier = Modifier.padding(vertical = 24.dp))
             }
             items(due, key = { it.key }) { item ->
+                var revealed by remember(item.key) { mutableStateOf(false) }
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text(item.packTitle, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                         if (item.question.subject.isNotBlank()) Text(item.question.subject, style = MaterialTheme.typography.labelSmall)
                         Text(item.question.text, style = MaterialTheme.typography.titleMedium)
                         item.question.options.forEachIndexed { index, option ->
-                            Text((index + 1).toString() + ". " + option,
-                                color = if (index == item.question.answerIndex) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                            Text((index + 1).toString() + ". " + option)
                         }
-                        Text("پاسخ صحیح: " + item.question.options.getOrNull(item.question.answerIndex).orEmpty(),
-                            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                        item.question.explanation?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                        Text("تعداد خطا: " + item.lapses, style = MaterialTheme.typography.labelSmall)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(onClick = { vm.grade(item, ReviewGrade.AGAIN) }) { Text("دوباره") }
-                            OutlinedButton(onClick = { vm.grade(item, ReviewGrade.HARD) }) { Text("سخت") }
-                            Button(onClick = { vm.grade(item, ReviewGrade.GOOD) }) { Text("بلدم") }
+                        if (!revealed) {
+                            Text("اول پاسخ را در ذهن انتخاب کن؛ سپس جواب را ببین.", style = MaterialTheme.typography.bodySmall)
+                            Button(onClick = { revealed = true }, modifier = Modifier.fillMaxWidth()) { Text("نمایش پاسخ و توضیح") }
+                        } else {
+                            Text("پاسخ صحیح: " + item.question.options.getOrNull(item.question.answerIndex).orEmpty(),
+                                color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                            item.question.explanation?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                            Text("تعداد خطا: " + item.lapses, style = MaterialTheme.typography.labelSmall)
+                            Text("مرور بعدی را چطور ارزیابی می‌کنی؟", style = MaterialTheme.typography.labelMedium)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedButton(onClick = { vm.grade(item, ReviewGrade.AGAIN) }) { Text("دوباره") }
+                                OutlinedButton(onClick = { vm.grade(item, ReviewGrade.HARD) }) { Text("سخت") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Button(onClick = { vm.grade(item, ReviewGrade.GOOD) }) { Text("بلدم") }
+                                OutlinedButton(onClick = { vm.grade(item, ReviewGrade.EASY) }) { Text("آسان بود") }
+                            }
                         }
                         TextButton(onClick = { vm.remove(item) }) { Text("حذف از صف مرور") }
                     }
