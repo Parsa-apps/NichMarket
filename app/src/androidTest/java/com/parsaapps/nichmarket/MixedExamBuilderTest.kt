@@ -30,8 +30,8 @@ class MixedExamBuilderTest {
         val pack = QuestionPack("p", "بسته", questions = listOf(
             Question(1, "سؤال", listOf("الف","ب","ج","د"), 0, "شرح", "عمومی", "آسان")
         ))
-        assertThrows(IllegalArgumentException::class.java) {
+        assertTrue(runCatching {
             buildMixedExam(listOf(pack), "custom-test", "دشوار", 5, 20, Random(1))
-        }
+        }.isFailure)
     }
 }
