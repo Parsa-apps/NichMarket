@@ -205,7 +205,7 @@ fun ProToolsScreen(onBack: () -> Unit, onStartExam: (String) -> Unit) {
             }
             item {
                 SectionCard("۲. آزمون‌ساز ترکیبی", "چند بسته فعال را انتخاب کن تا یک آزمون تصادفی با زمان مستقل ساخته شود.") {
-                    val available = vm.categories.flatMap { it.packages }.filter { it.isFree || it.sku in purchases }
+                    val available = vm.categories.flatMap { it.packages }.filter { it.isFree || (it.sku != null && it.sku in purchases) }
                     if (available.isEmpty()) Text("بسته فعالی برای ساخت آزمون وجود ندارد.")
                     available.forEach { pack ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
