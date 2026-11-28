@@ -39,6 +39,10 @@ class SpacedReviewTest {
         assertEquals(0, again.intervalDays)
         assertEquals(now + TimeUnit.MINUTES.toMillis(10), again.dueAtEpochMs)
         assertEquals(1, again.lapses)
+        val easy = scheduleReview(first, ReviewGrade.EASY, now)
+        assertEquals(4, easy.intervalDays)
+        assertFalse(easy.markedKnown)
+        assertTrue(easy.dueAtEpochMs > now)
     }
 
     @Test fun dueQueueExcludesFutureAndKnownItems() {
