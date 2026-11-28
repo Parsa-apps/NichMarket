@@ -131,8 +131,8 @@ fun ProToolsScreen(onBack: () -> Unit, onStartExam: (String) -> Unit) {
             val content = runCatching { context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } }.getOrNull()
             withContext(Dispatchers.Main) {
                 if (content.isNullOrBlank()) snackbar.showSnackbar("خواندن فایل پشتیبان انجام نشد.")
-                else vm.restoreBackup(content, { snackbar.showSnackbar("بازیابی اطلاعات با موفقیت انجام شد.") },
-                    { snackbar.showSnackbar(it) })
+                else vm.restoreBackup(content, { scope.launch { snackbar.showSnackbar("بازیابی اطلاعات با موفقیت انجام شد.") } },
+                    { message -> scope.launch { snackbar.showSnackbar(message) } })
             }
         }
     }
