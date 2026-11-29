@@ -38,7 +38,7 @@ create table if not exists public.exam_attempts (
   pack_id text not null,
   pack_title text not null,
   bank_version integer,
-  completed_at timestamptz not null,
+  completed_at bigint not null,
   correct_count integer not null check (correct_count >= 0),
   wrong_count integer not null check (wrong_count >= 0),
   blank_count integer not null check (blank_count >= 0),
