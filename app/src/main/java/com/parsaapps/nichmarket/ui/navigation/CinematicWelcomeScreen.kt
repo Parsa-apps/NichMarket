@@ -35,6 +35,8 @@ import com.parsaapps.nichmarket.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+// Uses the bundled Vazirmatn family from the app-wide Compose typography.
+
 @Composable
 internal fun CinematicWelcomeScreen(
     reduceMotion: Boolean,
