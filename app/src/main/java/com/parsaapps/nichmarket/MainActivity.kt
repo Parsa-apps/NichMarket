@@ -148,9 +148,9 @@ private fun CinematicWelcomeScreen(onFinished: () -> Unit) {
                     painter = painterResource(R.drawable.parsa_apps_logo),
                     contentDescription = "لوگوی پارسا اپس",
                     modifier = Modifier.size(238.dp).graphicsLayer {
-                        alpha = alpha
-                        scaleX = scale
-                        scaleY = scale
+                        this.alpha = alpha
+                        this.scaleX = scale
+                        this.scaleY = scale
                     }
                 )
             }
