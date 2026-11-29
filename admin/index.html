@@ -82,6 +82,7 @@
     try {
       const parsed = JSON.parse(await file.text());
       if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.packages)) throw new Error('ساختار فایل باید یک Category با آرایه packages باشد.');
+      if (parsed.id !== slug) throw new Error('شناسه bank_slug باید دقیقاً با id داخل فایل JSON برابر باشد.');
       const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
       const checksum = Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');
       const path = slug + '/v' + version + '-' + checksum + '.json';
