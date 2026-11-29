@@ -3,6 +3,12 @@ package com.parsaapps.nichmarket
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -33,7 +39,17 @@ class MainActivity : ComponentActivity() {
                 LocalLayoutDirection provides LayoutDirection.Rtl,
                 LocalDensity provides Density(density.density, density.fontScale * if (settings.largeText) 1.15f else 1f)
             ) {
-                NichMarketTheme(darkTheme = dark) { AppRoot(reduceMotion = settings.reduceMotion) }
+                NichMarketTheme(darkTheme = dark) {
+                    var showWelcome by remember { mutableStateOf(true) }
+                    LaunchedEffect(Unit) {
+                        delay(if (settings.reduceMotion) 1800L else 4200L)
+                        showWelcome = false
+                    }
+                    Box(Modifier.fillMaxSize()) {
+                        AppRoot(reduceMotion = settings.reduceMotion)
+                        if (showWelcome) WelcomeSplash(reduceMotion = settings.reduceMotion)
+                    }
+                }
             }
         }
     }
