@@ -35,6 +35,21 @@ class SupabaseAuthRepository(
             JSONObject().put("email", email.trim()).put("password", password)
         )
 
+    suspend fun recoverPassword(email: String): AuthOperationResult = withContext(Dispatchers.IO) {
+        if (!isConfigured) {
+            return@withContext AuthOperationResult(message = "اتصال Supabase هنوز تنظیم نشده است.", success = false)
+        }
+        if (!email.contains("@")) {
+            return@withContext AuthOperationResult(message = "ایمیل معتبر وارد کنید.", success = false)
+        }
+        try {
+            request("/auth/v1/recover", JSONObject().put("email", email.trim()))
+            AuthOperationResult(message = "اگر حسابی با این ایمیل وجود داشته باشد، لینک بازیابی ارسال می‌شود.", success = true)
+        } catch (error: Exception) {
+            AuthOperationResult(message = friendlyMessage(error), success = false)
+        }
+    }
+
     suspend fun signOut(): AuthOperationResult {
         val session = sessions.read()
         if (session != null && isConfigured) {
