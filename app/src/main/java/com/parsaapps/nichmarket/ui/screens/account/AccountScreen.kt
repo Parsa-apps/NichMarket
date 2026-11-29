@@ -63,6 +63,14 @@ class AccountViewModel : ViewModel() {
         }
     }
 
+    fun recoverPassword(email: String) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(loading = true, message = null)
+            val result = Graph.auth.recoverPassword(email)
+            _state.value = _state.value.copy(loading = false, message = result.message)
+        }
+    }
+
     fun signOut() {
         viewModelScope.launch {
             _state.value = _state.value.copy(loading = true, message = null)
@@ -160,6 +168,15 @@ fun AccountScreen() {
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(if (registerMode) "قبلاً حساب دارم؛ ورود" else "حساب جدید بساز")
+                    }
+                    if (!registerMode) {
+                        OutlinedButton(
+                            onClick = { vm.recoverPassword(email) },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = email.contains("@") && !state.loading
+                        ) {
+                            Text("فراموشی رمز عبور")
+                        }
                     }
                 }
                 state.message?.let {
