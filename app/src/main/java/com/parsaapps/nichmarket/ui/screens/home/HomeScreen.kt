@@ -26,6 +26,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,7 +40,7 @@ import com.parsaapps.nichmarket.ui.components.GradientHeader
 import com.parsaapps.nichmarket.util.toPersian
 
 class HomeViewModel : ViewModel() {
-    val categories: List<Category> = Graph.repository.categories
+    val categories = Graph.repository.categoriesFlow
     val purchasedSkus = Graph.userStore.purchasedSkus
 }
 
@@ -46,7 +48,8 @@ class HomeViewModel : ViewModel() {
 fun HomeScreen(onCategoryClick: (String) -> Unit) {
     val vm: HomeViewModel = viewModel()
     val purchased by vm.purchasedSkus.collectAsState(initial = emptySet())
-    val unlockedCount = vm.categories.sumOf { c ->
+    val categories by vm.categories.collectAsState()
+    val unlockedCount = categories.sumOf { c ->
         c.packages.count { it.isFree || it.sku in purchased }
     }
 
@@ -63,7 +66,7 @@ fun HomeScreen(onCategoryClick: (String) -> Unit) {
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
             )
         }
-        items(vm.categories, key = { it.id }) { category ->
+        items(categories, key = { it.id }) { category ->
             CategoryCard(
                 category = category,
                 unlocked = category.packages.any { it.isFree || it.sku in purchased },
