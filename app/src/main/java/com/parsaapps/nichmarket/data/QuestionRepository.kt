@@ -82,7 +82,6 @@ class QuestionRepository(private val context: Context) {
                 val target = File(directory, "$slug.json")
                 val temporary = File(directory, "$slug.json.tmp")
                 temporary.writeText(content, Charsets.UTF_8)
-                if (target.exists()) target.delete()
                 if (!temporary.renameTo(target)) {
                     temporary.delete()
                     continue
