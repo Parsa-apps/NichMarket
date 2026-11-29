@@ -70,13 +70,13 @@ class MainActivity : ComponentActivity() {
                 NichMarketTheme(darkTheme = dark) {
                     var showWelcome by remember {
                         mutableStateOf(!getSharedPreferences("parsa_intro", MODE_PRIVATE)
-                            .getBoolean("welcome_shown_v1", false))
+                            .getBoolean("welcome_shown_v2", false))
                     }
                     if (showWelcome) {
                         CinematicWelcomeScreen(
                             onFinished = {
                                 getSharedPreferences("parsa_intro", MODE_PRIVATE).edit()
-                                    .putBoolean("welcome_shown_v1", true).apply()
+                                    .putBoolean("welcome_shown_v2", true).apply()
                                 showWelcome = false
                             }
                         )
