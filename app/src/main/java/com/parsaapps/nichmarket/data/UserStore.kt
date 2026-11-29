@@ -77,6 +77,25 @@ class UserStore(private val context: Context) {
         }
     }
 
+    suspend fun mergeBookmarks(remote: Set<String>) {
+        if (remote.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            val merged = decode<List<String>>(prefs[bookmarksKey]).toSet() + remote
+            prefs[bookmarksKey] = json.encodeToString(merged.filter(String::isNotBlank).sorted())
+        }
+    }
+
+    suspend fun mergeResults(remote: List<ExamResult>) {
+        if (remote.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            val merged = (decode<List<ExamResult>>(prefs[resultsKey]) + remote)
+                .distinctBy { it.id }
+                .sortedByDescending { it.date }
+                .take(100)
+            prefs[resultsKey] = json.encodeToString(merged)
+        }
+    }
+
     suspend fun clearResults() {
         context.dataStore.edit { prefs -> prefs.remove(resultsKey) }
     }
