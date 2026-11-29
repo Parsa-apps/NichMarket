@@ -7,75 +7,76 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.parsaapps.nichmarket.data.model.ExamResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.SetSerializer
-import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
 private val Context.dataStore by preferencesDataStore(name = "nich_market")
 
 /**
- * ذخیره‌سازی وضعیت کاربر: خریدها، بوکمارک‌ها و کارنامه آزمون‌ها
- * (با DataStore؛ بدون نیاز به سرور)
+ * ذخیره‌سازی محلی کاربر؛ آفلاین و مستقل از حساب کاربری.
+ * داده خراب یا قدیمی نباید باعث کرش جریان DataStore شود.
  */
 class UserStore(private val context: Context) {
-
-    private val json = Json { ignoreUnknownKeys = true }
-    private val KEY_PURCHASES = stringPreferencesKey("purchased_skus")
-    private val KEY_BOOKMARKS = stringPreferencesKey("bookmarks")
-    private val KEY_RESULTS = stringPreferencesKey("results")
+    private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+    private val purchasesKey = stringPreferencesKey("purchased_skus")
+    private val bookmarksKey = stringPreferencesKey("bookmarks")
+    private val resultsKey = stringPreferencesKey("results")
 
     val purchasedSkus: Flow<Set<String>> = context.dataStore.data.map { prefs ->
-        prefs[KEY_PURCHASES]?.let { json.decodeFromString(SetSerializer(String.serializer()), it) } ?: emptySet()
+        decode<Set<String>>(prefs[purchasesKey]).filter(String::isNotBlank).toSet()
     }
 
     val bookmarks: Flow<List<String>> = context.dataStore.data.map { prefs ->
-        prefs[KEY_BOOKMARKS]?.let { json.decodeFromString(ListSerializer(String.serializer()), it) }
-            ?: emptyList()
+        decode<List<String>>(prefs[bookmarksKey]).filter(String::isNotBlank).distinct()
     }
 
     val results: Flow<List<ExamResult>> = context.dataStore.data.map { prefs ->
-        prefs[KEY_RESULTS]?.let { json.decodeFromString(ListSerializer(ExamResult.serializer()), it) }
-            ?: emptyList()
+        decode<List<ExamResult>>(prefs[resultsKey]).take(100)
+    }
+
+    private inline fun <reified T> decode(raw: String?): T {
+        val value = raw ?: return defaultValue()
+        return runCatching { json.decodeFromString<T>(value) }.getOrElse { defaultValue() }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private inline fun <reified T> defaultValue(): T = when (T::class) {
+        Set::class -> emptySet<String>() as T
+        List::class -> emptyList<Any>() as T
+        else -> error("Unsupported DataStore value type: ${T::class}")
     }
 
     suspend fun addPurchase(sku: String) {
+        require(sku.isNotBlank()) { "SKU cannot be blank" }
         context.dataStore.edit { prefs ->
-            val current = prefs[KEY_PURCHASES]
-                ?.let { json.decodeFromString(SetSerializer(String.serializer()), it) } ?: emptySet()
-            prefs[KEY_PURCHASES] = json.encodeToString(SetSerializer(String.serializer()), current + sku)
+            val current = decode<Set<String>>(prefs[purchasesKey])
+            prefs[purchasesKey] = json.encodeToString(current + sku)
         }
     }
 
     suspend fun setPurchases(skus: Set<String>) {
         context.dataStore.edit { prefs ->
-            prefs[KEY_PURCHASES] = json.encodeToString(SetSerializer(String.serializer()), skus)
+            prefs[purchasesKey] = json.encodeToString(skus.filter(String::isNotBlank).toSet())
         }
     }
 
     suspend fun toggleBookmark(packId: String, questionId: Int) {
+        require(packId.isNotBlank()) { "Pack ID cannot be blank" }
         context.dataStore.edit { prefs ->
-            val current = prefs[KEY_BOOKMARKS]
-                ?.let { json.decodeFromString(ListSerializer(String.serializer()), it) }
-                ?: emptyList()
+            val current = decode<List<String>>(prefs[bookmarksKey])
             val key = "$packId:$questionId"
             val updated = if (key in current) current - key else current + key
-            prefs[KEY_BOOKMARKS] = json.encodeToString(ListSerializer(String.serializer()), updated)
+            prefs[bookmarksKey] = json.encodeToString(updated.distinct())
         }
     }
 
     suspend fun addResult(result: ExamResult) {
         context.dataStore.edit { prefs ->
-            val current = prefs[KEY_RESULTS]
-                ?.let { json.decodeFromString(ListSerializer(ExamResult.serializer()), it) }
-                ?: emptyList()
-            prefs[KEY_RESULTS] = json.encodeToString(
-                ListSerializer(ExamResult.serializer()), listOf(result) + current.take(99)
-            )
+            val current = decode<List<ExamResult>>(prefs[resultsKey])
+            prefs[resultsKey] = json.encodeToString((listOf(result) + current).take(100))
         }
     }
 
     suspend fun clearResults() {
-        context.dataStore.edit { it.remove(KEY_RESULTS) }
+        context.dataStore.edit { prefs -> prefs.remove(resultsKey) }
     }
 }
