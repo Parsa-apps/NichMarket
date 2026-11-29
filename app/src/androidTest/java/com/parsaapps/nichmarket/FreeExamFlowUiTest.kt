@@ -25,7 +25,7 @@ class FreeExamFlowUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test fun freeExamCanBeSavedResumedAndReviewed() {
-        // The first-launch cinematic intro must finish before home-screen assertions.
+        // CI emulator validation: wait for the first-launch intro before home-screen assertions.
         compose.waitUntil(12_000) {
             compose.onAllNodes(hasTestTag("home-list")).fetchSemanticsNodes().isNotEmpty()
         }
