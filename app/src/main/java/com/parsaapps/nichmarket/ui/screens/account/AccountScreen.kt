@@ -109,7 +109,7 @@ fun AccountScreen() {
         Text("حساب کاربری نیچ‌مارکت", style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(8.dp))
         Text(
-            "با حساب کاربری، در مراحل بعدی می‌توانید اطلاعات آزمون‌ها و علاقه‌مندی‌ها را بین دستگاه‌ها همگام کنید.",
+            "با حساب کاربری، بوکمارک‌ها و کارنامه آزمون‌ها را بین دستگاه‌های خود همگام کنید.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
