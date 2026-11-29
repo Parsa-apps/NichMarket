@@ -21,6 +21,14 @@ class PublisherIdentityTest(unittest.TestCase):
         self.assertNotIn('کپی ایمیل', text)
         self.assertNotIn('گیت‌هاب', text)
 
+    def test_cinematic_welcome_uses_persian_copy_and_bundled_font(self):
+        splash = (ROOT / 'app/src/main/java/com/parsaapps/nichmarket/WelcomeSplash.kt').read_text(encoding='utf-8')
+        typography = (ROOT / 'app/src/main/java/com/parsaapps/nichmarket/ui/theme/Type.kt').read_text(encoding='utf-8')
+        self.assertIn('پارسا اپس ورود شما را به دنیای نیچ‌مارکت خوش آمد می‌گوید', splash)
+        self.assertIn('Vazirmatn', typography)
+        self.assertIn('R.font.vazirmatn_regular', typography)
+        self.assertIn('R.drawable.parsa_apps_logo', splash)
+
     def test_brand_logo_is_a_valid_png_header(self):
         data = LOGO.read_bytes()
         self.assertEqual(b'\x89PNG\r\n\x1a\n', data[:8])
