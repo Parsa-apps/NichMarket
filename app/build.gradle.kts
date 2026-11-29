@@ -23,12 +23,12 @@ android {
         manifestPlaceholders["marketBindAddress"] = marketBindAddress
         manifestPlaceholders["marketPermission"] = "$marketApplicationId.BILLING"
 
-        // TODO: کلید عمومی (RSA Base64) را از پنل توسعه‌دهندگان مایکت بگیرید و اینجا قرار دهید
-        buildConfigField("String", "IAB_PUBLIC_KEY", "\"REPLACE_WITH_YOUR_MYKET_PUBLIC_KEY\"")
+        // Public RSA key supplied from the Myket developer panel.
+        buildConfigField("String", "IAB_PUBLIC_KEY", "\"MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQClxi2D4b0CYv24MxinRlMWu6X+dWt8HeFE+yqHLtpYYgEGwfM9zjqDw1nWlpiRdIXVXORxnu56bU2fIDuinEvxBT6ZVC+nXRSg+uPgiiSDIBGzTpUsEQ8z38LqvYwdaVfZ1LRWetKMDf+Jgd/QjPEsP7eNqksLY+fZpCyFnQaOBQIDAQAB\"")
     }
 
-    // ---- امضای Release از طریق متغیرهای محیطی (در GitHub Actions یا خط فرمان) ----
-    // اگر این متغیرها تنظیم نشده باشند، خروجی Release بدون امضا ساخته می‌شود.
+    // ---- Release signing from environment variables (GitHub Actions or CLI) ----
+    // If these are not configured, the Release output is built unsigned.
     val signingKeystore: String? = System.getenv("SIGNING_KEYSTORE_PATH")
 
     signingConfigs {
