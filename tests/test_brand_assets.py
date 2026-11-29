@@ -1,4 +1,5 @@
 """Protect the official publisher details embedded in the offline About page."""
+# Covers the exact 1024px publisher asset and the one-time RTL welcome intro.
 import struct
 import unittest
 from pathlib import Path
