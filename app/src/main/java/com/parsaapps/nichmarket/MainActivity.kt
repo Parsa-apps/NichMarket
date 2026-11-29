@@ -68,18 +68,11 @@ class MainActivity : ComponentActivity() {
                 LocalDensity provides Density(density.density, density.fontScale * if (settings.largeText) 1.15f else 1f)
             ) {
                 NichMarketTheme(darkTheme = dark) {
-                    var showWelcome by remember {
-                        mutableStateOf(!getSharedPreferences("parsa_intro", MODE_PRIVATE)
-                            .getBoolean("welcome_shown_v2", false))
-                    }
+                    // Play the cinematic brand intro on every fresh app launch.
+                    // This state is intentionally in-memory only; it is never persisted.
+                    var showWelcome by remember { mutableStateOf(true) }
                     if (showWelcome) {
-                        CinematicWelcomeScreen(
-                            onFinished = {
-                                getSharedPreferences("parsa_intro", MODE_PRIVATE).edit()
-                                    .putBoolean("welcome_shown_v2", true).apply()
-                                showWelcome = false
-                            }
-                        )
+                        CinematicWelcomeScreen(onFinished = { showWelcome = false })
                     } else {
                         AppRoot(reduceMotion = settings.reduceMotion)
                     }
