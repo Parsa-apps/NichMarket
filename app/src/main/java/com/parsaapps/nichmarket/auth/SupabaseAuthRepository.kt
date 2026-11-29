@@ -1,6 +1,5 @@
 package com.parsaapps.nichmarket.auth
 
-import android.content.Context
 import com.parsaapps.nichmarket.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -13,7 +12,6 @@ data class AuthOperationResult(val session: AuthSession? = null, val message: St
 
 /** Supabase Auth REST client. The public anon key is not a secret; service_role is never used here. */
 class SupabaseAuthRepository(
-    private val context: Context,
     private val sessions: SecureSessionStore
 ) {
     private val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
