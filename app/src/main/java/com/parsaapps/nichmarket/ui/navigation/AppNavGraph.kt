@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -22,6 +23,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.parsaapps.nichmarket.ui.screens.about.AboutScreen
+import com.parsaapps.nichmarket.ui.screens.account.AccountScreen
 import com.parsaapps.nichmarket.ui.screens.bookmarks.BookmarksScreen
 import com.parsaapps.nichmarket.ui.screens.category.CategoryScreen
 import com.parsaapps.nichmarket.ui.screens.exam.ExamScreen
@@ -34,6 +36,7 @@ object Routes {
     const val BOOKMARKS = "bookmarks"
     const val RESULTS = "results"
     const val ABOUT = "about"
+    const val ACCOUNT = "account"
     const val CATEGORY = "category/{catId}"
     const val EXAM = "exam/{packId}"
     const val RESULT = "result/{resultId}"
@@ -59,7 +62,8 @@ fun AppRoot() {
         BottomItem(Routes.HOME, "خانه", Icons.Filled.Home),
         BottomItem(Routes.BOOKMARKS, "علاقه‌مندی‌ها", Icons.Filled.Favorite),
         BottomItem(Routes.RESULTS, "کارنامه", Icons.Filled.List),
-        BottomItem(Routes.ABOUT, "درباره", Icons.Filled.Info)
+        BottomItem(Routes.ABOUT, "درباره", Icons.Filled.Info),
+        BottomItem(Routes.ACCOUNT, "حساب", Icons.Filled.Person)
     )
     val showBottomBar = currentRoute in bottomItems.map { it.route }
 
@@ -130,6 +134,9 @@ fun AppRoot() {
             }
             composable(Routes.ABOUT) {
                 AboutScreen()
+            }
+            composable(Routes.ACCOUNT) {
+                AccountScreen()
             }
         }
     }
