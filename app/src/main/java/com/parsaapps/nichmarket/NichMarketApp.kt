@@ -1,6 +1,11 @@
 package com.parsaapps.nichmarket
 
 import android.app.Application
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.parsaapps.nichmarket.billing.MyketBillingManager
 import com.parsaapps.nichmarket.data.QuestionRepository
 import com.parsaapps.nichmarket.data.UserStore
@@ -28,6 +33,12 @@ object Graph {
         sync = SupabaseSyncRepository(auth, userStore)
         billing = MyketBillingManager(app, repository, userStore)
         billing.start()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            val downloaded = repository.refreshPublishedBanks()
+            if (downloaded > 0) {
+                withContext(Dispatchers.Main) { billing.refreshPurchases() }
+            }
+        }
     }
 }
 
