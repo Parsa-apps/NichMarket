@@ -21,7 +21,7 @@ object Graph {
     fun init(app: Application) {
         repository = QuestionRepository(app)
         userStore = UserStore(app)
-        auth = SupabaseAuthRepository(app, SecureSessionStore(app))
+        auth = SupabaseAuthRepository(SecureSessionStore(app))
         billing = MyketBillingManager(app, repository, userStore)
         billing.start()
     }
