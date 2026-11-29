@@ -1,5 +1,6 @@
 package com.parsaapps.nichmarket.ui.navigation
 
+import android.content.Context
 import androidx.compose.foundation.layout.padding
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -20,7 +21,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -64,6 +69,26 @@ private data class BottomItem(
 
 @Composable
 fun AppRoot(reduceMotion: Boolean = false) {
+    val context = LocalContext.current
+    val introPrefs = remember(context) {
+        context.getSharedPreferences("parsa_brand_intro", Context.MODE_PRIVATE)
+    }
+    var showWelcome by remember {
+        mutableStateOf(!introPrefs.getBoolean("welcome_seen_v1", false))
+    }
+
+    if (showWelcome) {
+        CinematicWelcomeScreen(reduceMotion = reduceMotion) {
+            introPrefs.edit().putBoolean("welcome_seen_v1", true).apply()
+            showWelcome = false
+        }
+    } else {
+        MainNavigation(reduceMotion = reduceMotion)
+    }
+}
+
+@Composable
+private fun MainNavigation(reduceMotion: Boolean) {
     val navController: NavHostController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -152,25 +177,19 @@ fun AppRoot(reduceMotion: Boolean = false) {
             }
             composable(Routes.RESULT) { entry ->
                 val resultId = entry.arguments?.getString("resultId").orEmpty()
-                ResultScreen(
-                    resultId = resultId,
-                    onBack = { navController.popBackStack() }
-                )
+                ResultScreen(resultId = resultId, onBack = { navController.popBackStack() })
             }
             composable(Routes.RESULTS) {
-                ResultsScreen(
-                    onOpenResult = { resultId -> navController.navigate(Routes.result(resultId)) }
-                )
+                ResultsScreen(onOpenResult = { resultId -> navController.navigate(Routes.result(resultId)) })
             }
             composable(Routes.REVIEW) { ReviewScreen(onBack = { navController.popBackStack() }) }
-            composable(Routes.PRO_TOOLS) { ProToolsScreen(onBack = { navController.popBackStack() }, onStartExam = { id -> navController.navigate(Routes.exam(id, 0)) }) }
-            composable(Routes.BOOKMARKS) {
-                BookmarksScreen()
+            composable(Routes.PRO_TOOLS) {
+                ProToolsScreen(onBack = { navController.popBackStack() },
+                    onStartExam = { id -> navController.navigate(Routes.exam(id, 0)) })
             }
+            composable(Routes.BOOKMARKS) { BookmarksScreen() }
             composable(Routes.SETTINGS) { SettingsScreen(onBack = { navController.popBackStack() }) }
-            composable(Routes.ABOUT) {
-                AboutScreen()
-            }
+            composable(Routes.ABOUT) { AboutScreen() }
         }
     }
 }
