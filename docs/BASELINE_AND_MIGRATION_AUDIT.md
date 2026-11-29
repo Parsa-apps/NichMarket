@@ -117,3 +117,11 @@ No successful build/test result is claimed by this audit.
 - No privileged server key or database password is present in APK/source/logs.
 - Every remote question release is validated and rollbackable.
 - Baseline and post-change builds/tests have recorded CI evidence.
+
+
+## اجرا و تغییرات مرحله اول — 2026-11-29
+- سیاست مرکزی `PackAccessPolicy` اضافه شد و مسیر ورود مستقیم به آزمون نیز قبل از بارگذاری سؤال، مالکیت بسته پولی را از DataStore بررسی می‌کند.
+- خواندن مقادیر JSON در `UserStore` در برابر داده خراب/قدیمی مقاوم شد؛ بوکمارک‌ها یکتا می‌شوند و سقف 100 کارنامه حفظ می‌شود.
+- migration اولیه Supabase با RLS برای پروفایل، نسخه بانک سؤال، بوکمارک، تلاش آزمون، entitlement و نقش مدیر اضافه شد.
+- نوشتن entitlement از کلاینت عمداً ممنوع است؛ تأیید خرید باید در سرویس مورداعتماد انجام شود.
+- این مرحله هنوز شامل اتصال حساب واقعی، sync ابری، endpoint تأیید مایکت یا پنل عملیاتی نیست؛ برای آن‌ها پروژه Supabase و پیکربندی امن لازم است.
