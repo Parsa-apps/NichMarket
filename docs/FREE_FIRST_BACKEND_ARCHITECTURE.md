@@ -1,15 +1,32 @@
 # NichMarket — Free-First Backend Foundation
 
-Status: architecture plan only. No production app behavior, database credentials, payment logic, or published release artifacts are changed by this document.
+Status: implementation foundation committed on `feature/free-first-backend-foundation`. No production Supabase project has been provisioned and no published release or `main` branch is changed.
 
 ## Current verified architecture
 
 - Native Android app: Kotlin, Jetpack Compose, Material 3.
 - MVVM with ViewModel / StateFlow and Navigation Compose.
-- Question packs are bundled JSON assets under `app/src/main/assets/questions/`.
-- User state (purchased SKU cache, bookmarks, exam results) is stored locally with Preferences DataStore.
+- Question packs start as bundled JSON assets under `app/src/main/assets/questions/`; published remote releases can now be downloaded, SHA-256 checked, and cached locally.
+- User state (purchased SKU cache, bookmarks, exam results) is stored locally with Preferences DataStore; account session is encrypted with Android Keystore.
 - Myket billing SDK is integrated.
-- The repository README describes the app as fully offline and currently without a server.
+- Optional Supabase Auth, incremental bookmark/result sync, and a static admin panel have been added behind environment configuration.
+
+## Implemented foundation status — 2026-11-29
+
+- `PackAccessPolicy` gates direct exam entry for paid packs, not only the category UI.
+- `UserStore` tolerates malformed/older JSON values and retains a 100-result history.
+- Supabase Auth REST flow includes email sign-up, password sign-in, recovery request, refresh and sign-out. Session material is encrypted with AES-GCM using Android Keystore.
+- Incremental cloud sync currently unions bookmarks and appends immutable exam attempts. Deletion tombstones and richer conflict resolution remain future work.
+- Published question bank releases are fetched from Supabase Storage, checked against SHA-256 metadata and cached offline. The home/category screens observe remote catalog updates.
+- A static admin panel uploads JSON releases and publishes them through an RLS-protected RPC.
+- GitHub Actions reads `SUPABASE_URL` and `SUPABASE_ANON_KEY` secrets for builds.
+
+## Not yet production-ready
+
+- Supabase migration and secrets must be applied to an actual project and tested with real email settings.
+- Myket server-side receipt validation and cross-device purchase entitlements are not implemented. Client-side purchase cache must not be treated as server-verified ownership.
+- Live end-to-end tests for signup, email recovery, sync, storage access and admin publishing are pending.
+- Current bookmark sync is additive; deleting a local bookmark does not delete its cloud row.
 
 ## Goals
 
@@ -34,7 +51,7 @@ Prisma is a server-side ORM and migration tool, not an Android database client o
 
 ## Target architecture
 
-- Android client: Kotlin + Compose; Room for structured offline question/content cache; DataStore for small preferences and local sync metadata.
+- Android client: Kotlin + Compose; current release cache uses versioned JSON files in app-private storage; DataStore holds preferences, bookmarks, purchase cache and exam results. Room remains a future migration if query volume requires it.
 - Identity: Supabase Auth; anonymous/offline use remains possible where product rules allow.
 - Server data: PostgreSQL with Row Level Security (RLS) enabled and deny-by-default policies.
 - Content: admin-managed question bank with immutable/versioned releases; app downloads and caches approved releases for offline use.
