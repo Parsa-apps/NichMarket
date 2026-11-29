@@ -55,6 +55,14 @@ class AccountViewModel : ViewModel() {
     fun signUp(name: String, email: String, password: String) =
         submit { Graph.auth.signUp(email, password, name) }
 
+    fun syncNow() {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(loading = true, message = null)
+            val result = Graph.sync.sync()
+            _state.value = _state.value.copy(loading = false, message = result.message)
+        }
+    }
+
     fun signOut() {
         viewModelScope.launch {
             _state.value = _state.value.copy(loading = true, message = null)
@@ -112,7 +120,10 @@ fun AccountScreen() {
                 } else if (state.session != null) {
                     Text("خوش آمدید", style = MaterialTheme.typography.titleLarge)
                     Text(state.session!!.email, style = MaterialTheme.typography.bodyLarge)
-                    Button(onClick = vm::signOut, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = vm::syncNow, modifier = Modifier.fillMaxWidth()) {
+                        Text("همگام‌سازی بوکمارک و کارنامه")
+                    }
+                    OutlinedButton(onClick = vm::signOut, modifier = Modifier.fillMaxWidth()) {
                         Text("خروج از حساب")
                     }
                 } else {
