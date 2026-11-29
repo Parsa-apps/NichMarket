@@ -23,6 +23,12 @@ android {
         manifestPlaceholders["marketBindAddress"] = marketBindAddress
         manifestPlaceholders["marketPermission"] = "$marketApplicationId.BILLING"
 
+        val supabaseUrl = System.getenv("SUPABASE_URL").orEmpty()
+        val supabaseAnonKey = System.getenv("SUPABASE_ANON_KEY").orEmpty()
+        fun buildConfigString(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+        buildConfigField("String", "SUPABASE_URL", buildConfigString(supabaseUrl))
+        buildConfigField("String", "SUPABASE_ANON_KEY", buildConfigString(supabaseAnonKey))
+
         // Public RSA key supplied from the Myket developer panel.
         buildConfigField("String", "IAB_PUBLIC_KEY", "\"MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQClxi2D4b0CYv24MxinRlMWu6X+dWt8HeFE+yqHLtpYYgEGwfM9zjqDw1nWlpiRdIXVXORxnu56bU2fIDuinEvxBT6ZVC+nXRSg+uPgiiSDIBGzTpUsEQ8z38LqvYwdaVfZ1LRWetKMDf+Jgd/QjPEsP7eNqksLY+fZpCyFnQaOBQIDAQAB\"")
     }
