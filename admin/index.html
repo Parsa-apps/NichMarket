@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>پنل مدیریت نیچ‌مارکت | Parsa Apps</title>
+  <style>
+    :root{font-family:Tahoma,Arial,sans-serif;color:#172033;background:#f3f6fb}
+    *{box-sizing:border-box}body{margin:0;padding:24px}
+    main{max-width:900px;margin:auto}.panel{background:#fff;border:1px solid #e3e9f2;border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 8px 28px #182b4b0c}
+    h1{font-size:24px;margin:4px 0 8px}h2{font-size:18px;margin:0 0 16px}
+    p{line-height:1.9;color:#64748b}label{display:block;margin:12px 0 6px;font-size:13px;color:#475569}
+    input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit}
+    button{border:0;border-radius:10px;padding:11px 16px;background:#145b50;color:white;font:inherit;cursor:pointer;margin-top:12px}
+    button.secondary{background:#e8eef5;color:#172033}button:disabled{opacity:.5;cursor:not-allowed}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hidden{display:none}
+    .item{border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin:10px 0}
+    .status{font-size:12px;color:#64748b}.message{padding:12px;border-radius:10px;background:#eef5ff;color:#1e40af;white-space:pre-wrap}
+    @media(max-width:600px){body{padding:12px}.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<main>
+  <h1>نیچ‌مارکت</h1>
+  <p>پنل مدیریت بانک سؤال — Parsa Apps. این پنل فقط با حساب دارای نقش مدیر کار می‌کند و از کلید عمومی Supabase استفاده می‌کند.</p>
+  <section class="panel" id="config">
+    <h2>اتصال به پروژه</h2>
+    <label>Supabase Project URL</label><input id="url" type="url" placeholder="https://project-ref.supabase.co">
+    <label>کلید عمومی anon / publishable</label><input id="key" type="password" placeholder="Public client key">
+    <button id="connect">اتصال</button>
+  </section>
+  <section class="panel hidden" id="login">
+    <h2>ورود مدیر</h2>
+    <label>ایمیل</label><input id="email" type="email">
+    <label>رمز عبور</label><input id="password" type="password">
+    <button id="signin">ورود امن</button>
+  </section>
+  <section class="panel hidden" id="dashboard">
+    <div class="grid"><div><h2>انتشار نسخه بانک سؤال</h2><p>فایل JSON باید با ساختار Category فعلی اپ سازگار باشد.</p></div><div style="text-align:left"><button class="secondary" id="logout">خروج</button></div></div>
+    <label>شناسه بانک (bank_slug)</label><input id="slug" placeholder="general">
+    <label>شماره نسخه</label><input id="version" type="number" min="1" step="1">
+    <label>فایل JSON بانک</label><input id="file" type="file" accept=".json,application/json">
+    <button id="upload">بارگذاری نسخه جدید (Draft)</button>
+    <h2 style="margin-top:28px">نسخه‌های ثبت‌شده</h2>
+    <div id="releases"></div>
+  </section>
+  <p class="message" id="message">برای شروع، URL و کلید عمومی پروژه را وارد کنید.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  let client = null;
+  const el = id => document.getElementById(id);
+  const say = message => { el('message').textContent = message; };
+  const show = id => el(id).classList.remove('hidden');
+  const hide = id => el(id).classList.add('hidden');
+
+  el('connect').onclick = () => {
+    const url = el('url').value.trim(), key = el('key').value.trim();
+    if (!url.startsWith('https://') || !key) return say('آدرس HTTPS و کلید عمومی لازم است.');
+    if (!window.supabase) return say('کتابخانه اتصال بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.');
+    client = window.supabase.createClient(url, key);
+    show('login'); say('اتصال برقرار شد. با حساب مدیر وارد شوید.');
+  };
+
+  el('signin').onclick = async () => {
+    try {
+      const {data,error} = await client.auth.signInWithPassword({email:el('email').value,password:el('password').value});
+      if (error) throw error;
+      const {data:role,error:roleError} = await client.from('admin_roles').select('role').eq('user_id',data.user.id).maybeSingle();
+      if (roleError || !role) { await client.auth.signOut(); throw new Error('این حساب نقش مدیر ندارد. ابتدا نقش را در SQL Editor ثبت کنید.'); }
+      hide('login'); show('dashboard'); await loadReleases(); say('ورود مدیر موفق بود.');
+    } catch(e) { say(e.message || 'ورود ناموفق بود.'); }
+  };
+
+  el('logout').onclick = async () => { await client.auth.signOut(); hide('dashboard'); show('login'); say('از پنل خارج شدید.'); };
+
+  el('upload').onclick = async () => {
+    const slug = el('slug').value.trim().replace(/[^a-zA-Z0-9_-]/g,'');
+    const version = Number(el('version').value), file = el('file').files[0];
+    if (!slug || !Number.isInteger(version) || version < 1 || !file) return say('شناسه بانک، نسخه معتبر و فایل JSON لازم است.');
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.packages)) throw new Error('ساختار فایل باید یک Category با آرایه packages باشد.');
+      const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+      const checksum = Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');
+      const path = slug + '/v' + version + '-' + checksum + '.json';
+      const {error:uploadError} = await client.storage.from('question-banks').upload(path,file,{contentType:'application/json',upsert:false});
+      if (uploadError) throw uploadError;
+      const {error:insertError} = await client.from('question_bank_releases').insert({
+        bank_slug:slug,version,checksum_sha256:checksum,storage_path:path,status:'draft'
+      });
+      if (insertError) throw insertError;
+      say('نسخه بارگذاری شد و در وضعیت Draft قرار گرفت. پس از بررسی، آن را منتشر کنید.');
+      el('file').value=''; await loadReleases();
+    } catch(e) { say(e.message || 'بارگذاری انجام نشد.'); }
+  };
+
+  async function loadReleases() {
+    const {data,error} = await client.from('question_bank_releases')
+      .select('id,bank_slug,version,checksum_sha256,status,published_at,created_at')
+      .order('created_at',{ascending:false}).limit(100);
+    if (error) throw error;
+    el('releases').innerHTML = '';
+    for (const row of data) {
+      const item = document.createElement('div'); item.className='item';
+      const title = document.createElement('strong'); title.textContent = row.bank_slug + ' · نسخه ' + row.version;
+      const meta = document.createElement('div'); meta.className='status';
+      meta.textContent = row.status + ' · SHA-256: ' + row.checksum_sha256;
+      item.append(title,meta);
+      if (row.status === 'draft') {
+        const button = document.createElement('button'); button.textContent='انتشار نسخه';
+        button.onclick = async () => {
+          const {error:publishError} = await client.rpc('publish_question_bank_release',{release_id:row.id});
+          if (publishError) return say(publishError.message);
+          say('نسخه منتشر شد و نسخه قبلی همین بانک بازنشسته شد.');
+          await loadReleases();
+        };
+        item.append(button);
+      }
+      el('releases').append(item);
+    }
+  }
+})();
+</script>
+</body>
+</html>
