@@ -9,12 +9,17 @@ LOGO = ROOT / 'app/src/main/res/drawable-nodpi/parsa_apps_logo.png'
 
 
 class PublisherIdentityTest(unittest.TestCase):
-    def test_about_contains_verified_contact_information(self):
+    def test_about_shows_products_without_exposing_email_or_github(self):
         text = ABOUT.read_text(encoding='utf-8')
         for value in ('https://parsa-apps.github.io/', 'farshadparsa2019@gmail.com',
                       'https://t.me/Parsaappsadmin', 'https://instagram.com/parsa_apps',
-                      'https://github.com/Parsa-apps', 'فرشاد پارسا'):
+                      'فرشاد پارسا', 'جزیره فندقی', 'نیچ مارکت', 'به\u200cزودی',
+                      'ارتباط از طریق ایمیل'):
             self.assertIn(value, text)
+        self.assertNotIn('https://github.com/Parsa-apps', text)
+        self.assertNotIn('Text(EMAIL', text)
+        self.assertNotIn('کپی ایمیل', text)
+        self.assertNotIn('گیت‌هاب', text)
 
     def test_brand_logo_is_a_valid_png_header(self):
         data = LOGO.read_bytes()
