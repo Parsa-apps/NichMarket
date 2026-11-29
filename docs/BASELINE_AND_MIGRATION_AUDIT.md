@@ -23,7 +23,7 @@ Scope: read-only audit of the current Android implementation. This document does
 - Myket Billing SDK dependency is `ir.myket:billing:2.2`.
 - The app can load question content locally without a backend.
 - The checked source currently contains the placeholder `REPLACE_WITH_YOUR_MYKET_PUBLIC_KEY`; billing setup intentionally does not start until a real public key is configured.
-- The GitHub Actions workflow builds automatically on pushes to `main`; it also supports manual `workflow_dispatch`. A push to the feature branch alone does not trigger the push workflow.
+- The GitHub Actions workflow originally built on pushes to `main` and supported manual `workflow_dispatch`. During this audit, its push filter was extended on the feature branch to include `feature/free-first-backend-foundation`, so subsequent pushes to this branch should trigger the debug/release workflow. No run was visible immediately after the workflow change; verify the Actions run before treating the baseline build as passed.
 
 ## Question-bank inspection
 
