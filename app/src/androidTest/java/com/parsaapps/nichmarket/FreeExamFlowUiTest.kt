@@ -25,6 +25,10 @@ class FreeExamFlowUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test fun freeExamCanBeSavedResumedAndReviewed() {
+        // The first-launch cinematic intro must finish before home-screen assertions.
+        compose.waitUntil(12_000) {
+            compose.onAllNodes(hasTestTag("home-list")).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithTag("home-list").performScrollToNode(hasText("آزمون‌های عمومی استخدامی"))
         compose.onNodeWithText("آزمون‌های عمومی استخدامی").performClick()
         compose.onNodeWithTag("category-list").performScrollToNode(hasTestTag("start-omoomi_free_demo"))
