@@ -25,7 +25,7 @@ object Graph {
         repository = QuestionRepository(app)
         userStore = UserStore(app)
         auth = SupabaseAuthRepository(SecureSessionStore(app))
-        sync = SupabaseSyncRepository(SecureSessionStore(app), userStore)
+        sync = SupabaseSyncRepository(auth, userStore)
         billing = MyketBillingManager(app, repository, userStore)
         billing.start()
     }
