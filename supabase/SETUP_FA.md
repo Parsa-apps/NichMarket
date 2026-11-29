@@ -11,7 +11,7 @@
 
 ## 2) ایجاد ساختار
 1. Supabase → SQL Editor → New query.
-2. محتوای `migrations/0001_initial_schema.sql` را اجرا کنید.
+2. ابتدا محتوای `migrations/0001_initial_schema.sql` و سپس `migrations/0002_storage_and_publish.sql` را به‌ترتیب اجرا کنید.
 3. در Authentication → Providers، Email را فعال و تأیید ایمیل را مطابق سیاست انتشار تنظیم کنید.
 4. در Authentication → URL Configuration، آدرس‌های بازگشت واقعی اپ را پس از تعیین deep-link ثبت کنید.
 
@@ -43,7 +43,7 @@ insert into public.admin_roles (user_id, role)
 values ('USER-UUID-HERE', 'owner')
 on conflict (user_id) do update set role = excluded.role;
 ```
-در پنل، URL و کلید عمومی Supabase را وارد کنید. پنل فایل JSON را در Storage بارگذاری می‌کند، SHA-256 را ثبت می‌کند و انتشار نسخه را با RPC اتمیک انجام می‌دهد. کلید service_role لازم نیست و نباید به مرورگر داده شود.
+در پنل، URL و کلید عمومی Supabase را وارد کنید. پنل فایل JSON را در Storage بارگذاری می‌کند، SHA-256 را ثبت می‌کند و انتشار نسخه را با RPC اتمیک انجام می‌دهد. سیاست‌های Storage و تابع RPC در migration دوم ایجاد می‌شوند. کلید service_role لازم نیست و نباید به مرورگر داده شود.
 
 ## 7) مراحل تکمیلی لازم
 - همگام‌سازی باید پس از تنظیم Secretها و اجرای migration روی پروژه واقعی تست شود.
