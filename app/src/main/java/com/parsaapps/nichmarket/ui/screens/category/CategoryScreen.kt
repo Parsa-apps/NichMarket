@@ -78,7 +78,8 @@ fun CategoryScreen(
     onStartExam: (String) -> Unit
 ) {
     val vm: CategoryViewModel = viewModel()
-    val category by remember(catId) { vm.categoryFlow(catId) }.collectAsState()
+    val categoryState by remember(catId) { vm.categoryFlow(catId) }.collectAsState()
+    val category = categoryState
     val purchased by vm.purchasedSkus.collectAsState()
     val purchaseState by vm.purchaseState.collectAsState()
     val context = LocalContext.current
