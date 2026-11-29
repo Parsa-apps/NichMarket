@@ -1,7 +1,7 @@
 package com.parsaapps.nichmarket.sync
 
 import com.parsaapps.nichmarket.BuildConfig
-import com.parsaapps.nichmarket.auth.SecureSessionStore
+import com.parsaapps.nichmarket.auth.SupabaseAuthRepository
 import com.parsaapps.nichmarket.data.UserStore
 import com.parsaapps.nichmarket.data.model.ExamResult
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +20,7 @@ data class SyncResult(val success: Boolean, val message: String, val bookmarks: 
  * برای حذف همگام‌شده و حل تعارض ویرایش‌ها به tombstone/version نیاز است و در این مرحله ادعا نمی‌شود.
  */
 class SupabaseSyncRepository(
-    private val sessions: SecureSessionStore,
+    private val auth: SupabaseAuthRepository,
     private val userStore: UserStore
 ) {
     private val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
@@ -30,7 +30,7 @@ class SupabaseSyncRepository(
         if (!baseUrl.startsWith("https://") || anonKey.isBlank()) {
             return@withContext SyncResult(false, "اتصال Supabase هنوز تنظیم نشده است.")
         }
-        val session = sessions.read()
+        val session = auth.currentSession()
             ?: return@withContext SyncResult(false, "ابتدا وارد حساب کاربری شوید.")
         try {
             val remoteBookmarks = readBookmarks(session.accessToken, session.userId)
