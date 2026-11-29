@@ -6,6 +6,7 @@ import com.parsaapps.nichmarket.data.QuestionRepository
 import com.parsaapps.nichmarket.data.UserStore
 import com.parsaapps.nichmarket.auth.SecureSessionStore
 import com.parsaapps.nichmarket.auth.SupabaseAuthRepository
+import com.parsaapps.nichmarket.sync.SupabaseSyncRepository
 
 /** وابستگی‌های سراسری اپ (بدون نیاز به DI فریم‌ورک) */
 object Graph {
@@ -17,11 +18,14 @@ object Graph {
         private set
     lateinit var auth: SupabaseAuthRepository
         private set
+    lateinit var sync: SupabaseSyncRepository
+        private set
 
     fun init(app: Application) {
         repository = QuestionRepository(app)
         userStore = UserStore(app)
         auth = SupabaseAuthRepository(SecureSessionStore(app))
+        sync = SupabaseSyncRepository(SecureSessionStore(app), userStore)
         billing = MyketBillingManager(app, repository, userStore)
         billing.start()
     }
