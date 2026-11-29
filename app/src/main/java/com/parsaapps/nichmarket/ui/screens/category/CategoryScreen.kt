@@ -52,6 +52,7 @@ import com.parsaapps.nichmarket.data.model.QuestionPack
 import com.parsaapps.nichmarket.util.formatToman
 import com.parsaapps.nichmarket.util.toPersian
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 class CategoryViewModel : ViewModel() {
@@ -64,6 +65,9 @@ class CategoryViewModel : ViewModel() {
     fun resetPurchaseState() = Graph.billing.resetState()
 
     fun categoryOf(catId: String): Category? = Graph.repository.findCategory(catId)
+    fun categoryFlow(catId: String) = Graph.repository.categoriesFlow
+        .map { categories -> categories.firstOrNull { it.id == catId } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, categoryOf(catId))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,7 +78,7 @@ fun CategoryScreen(
     onStartExam: (String) -> Unit
 ) {
     val vm: CategoryViewModel = viewModel()
-    val category = remember(catId) { vm.categoryOf(catId) }
+    val category by remember(catId) { vm.categoryFlow(catId) }.collectAsState()
     val purchased by vm.purchasedSkus.collectAsState()
     val purchaseState by vm.purchaseState.collectAsState()
     val context = LocalContext.current
