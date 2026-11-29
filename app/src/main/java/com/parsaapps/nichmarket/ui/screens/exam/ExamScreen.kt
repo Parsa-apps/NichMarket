@@ -46,6 +46,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.parsaapps.nichmarket.Graph
+import com.parsaapps.nichmarket.data.PackAccessPolicy
 import com.parsaapps.nichmarket.data.model.ExamResult
 import com.parsaapps.nichmarket.data.model.Question
 import com.parsaapps.nichmarket.data.model.QuestionPack
@@ -53,6 +54,7 @@ import com.parsaapps.nichmarket.data.model.bookmarkKey
 import com.parsaapps.nichmarket.util.formatClock
 import com.parsaapps.nichmarket.util.toPersian
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -64,6 +66,7 @@ class ExamViewModel : ViewModel() {
     private var pack: QuestionPack? = null
     private var startedAt: Long = 0
     private var navigated = false
+    val accessDenied = MutableStateFlow(false)
 
     val questions: List<Question> get() = pack?.questions.orEmpty()
     val packTitle: String get() = pack?.title.orEmpty()
@@ -79,12 +82,18 @@ class ExamViewModel : ViewModel() {
     val bookmarks = Graph.userStore.bookmarks
 
     fun load(packId: String) {
-        if (pack != null) return
-        val p = Graph.repository.findPack(packId) ?: return
-        pack = p
-        startedAt = System.currentTimeMillis()
-        remainingSeconds.value = p.durationMinutes * 60
+        if (pack != null || accessDenied.value) return
         viewModelScope.launch {
+            val candidate = Graph.repository.findPack(packId)
+            val owned = Graph.userStore.purchasedSkus.first()
+            if (!PackAccessPolicy.canOpen(candidate, owned)) {
+                accessDenied.value = true
+                return@launch
+            }
+            val p = candidate ?: return@launch
+            pack = p
+            startedAt = System.currentTimeMillis()
+            remainingSeconds.value = p.durationMinutes * 60
             while (remainingSeconds.value > 0 && finishedResult.value == null) {
                 delay(1_000)
                 if (finishedResult.value == null) {
@@ -163,6 +172,7 @@ fun ExamScreen(
     LaunchedEffect(packId) { vm.load(packId) }
 
     val questions = vm.questions
+    val accessDenied by vm.accessDenied.collectAsState()
     val index by vm.index.collectAsState()
     val answers by vm.answers.collectAsState()
     val remaining by vm.remainingSeconds.collectAsState()
@@ -172,6 +182,19 @@ fun ExamScreen(
 
     LaunchedEffect(Unit) {
         vm.navigateToResult.collect { resultId -> onFinished(resultId) }
+    }
+
+    if (accessDenied) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("این بسته پولی است یا هنوز خرید آن تأیید نشده است.")
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onClick = onExit) { Text("بازگشت به فهرست بسته‌ها") }
+        }
+        return
     }
 
     if (questions.isEmpty()) {
