@@ -65,6 +65,10 @@ class QuestionRepository(private val context: Context) {
                 val encodedPath = path.split('/').joinToString("/") {
                     URLEncoder.encode(it, Charsets.UTF_8.name()).replace("+", "%20")
                 }
+                val directory = File(context.filesDir, "question_cache").apply { mkdirs() }
+                val target = File(directory, "$slug.json")
+                if (target.exists() && sha256(target.readBytes()) == expected) continue
+
                 val content = httpGet("$baseUrl/storage/v1/object/question-banks/$encodedPath", anonKey)
                 val actual = sha256(content.toByteArray(Charsets.UTF_8))
                 if (actual != expected) {
@@ -78,8 +82,6 @@ class QuestionRepository(private val context: Context) {
                     Log.w("NichMarketBank", "Invalid bank structure for $slug")
                     continue
                 }
-                val directory = File(context.filesDir, "question_cache").apply { mkdirs() }
-                val target = File(directory, "$slug.json")
                 val temporary = File(directory, "$slug.json.tmp")
                 temporary.writeText(content, Charsets.UTF_8)
                 if (!temporary.renameTo(target)) {
