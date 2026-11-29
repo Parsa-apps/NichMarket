@@ -34,7 +34,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Shield
@@ -67,11 +66,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.ClipboardManager
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -87,16 +83,11 @@ private const val WEBSITE = "https://parsa-apps.github.io/"
 private const val EMAIL = "farshadparsa2019@gmail.com"
 private const val TELEGRAM = "https://t.me/Parsaappsadmin"
 private const val INSTAGRAM = "https://instagram.com/parsa_apps"
-private const val GITHUB = "https://github.com/Parsa-apps"
 private const val JAZIRE_MYKET = "https://myket.ir/app/com.parsaapps.amoozesh_fandoghi"
-private const val JAZIRE_BAZAAR = "https://github.com/Parsa-apps/Jazire-Fandoqi/releases/tag/v7.5.6-bazaar"
-private const val KARTONIYA = "https://github.com/Parsa-apps/Kartoniya"
-private const val NAQASHI = "https://github.com/Parsa-apps/Naqashi-Fandoqi"
 
 @Composable
 fun AboutScreen() {
     val context = LocalContext.current
-    val clipboard: ClipboardManager = LocalClipboardManager.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var showFontLicense by remember { mutableStateOf(false) }
@@ -168,34 +159,23 @@ fun AboutScreen() {
                 AboutCard {
                     SectionTitle("محصولات و پروژه‌های پارسا اپس")
                     BodyText("از یادگیری و بازی کودکان تا ابزارهای خلاق؛ هر محصول برای یک تجربه کاربردی فارسی ساخته می‌شود.")
-                    if (!BuildConfig.IS_BAZAAR) ProductLink("جزیره فندقی", "آموزش و بازی کودک • صفحه مایکت") { openWeb(JAZIRE_MYKET) }
-                    if (!BuildConfig.IS_BAZAAR) ProductLink("جزیره فندقی", "نسخه ویژه کافه‌بازار • انتشار گیت‌هاب") { openWeb(JAZIRE_BAZAAR) }
-                    ProductLink("کارتونیا", "پروژه در حال توسعه • گیت‌هاب") { openWeb(KARTONIYA) }
-                    ProductLink("استودیو نقاشی فندوقی", "نقاشی و خلاقیت کودک • گیت‌هاب") { openWeb(NAQASHI) }
+                    ProductLink("جزیره فندقی", "آموزش و بازی کودک") { openWeb(JAZIRE_MYKET) }
+                    ProductLink("نیچ مارکت", "آزمون‌های استخدامی و بانک سؤالات") {
+                        openWeb("https://myket.ir/app/com.parsaapps.nichmarket")
+                    }
+                    ComingSoonProduct()
                 }
             }
             item {
                 AboutCard {
                     SectionTitle("ارتباط با ما")
                     BodyText("برای گزارش مشکل، پیشنهاد یا پیگیری خرید با پشتیبانی پارسا اپس در ارتباط باشید.")
-                    Text(EMAIL, style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(onClick = { openEmail() }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.Email, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.size(6.dp)); Text("ارسال ایمیل")
-                        }
-                        OutlinedButton(onClick = {
-                            clipboard.setText(AnnotatedString(EMAIL))
-                            scope.launch { snackbar.showSnackbar("نشانی ایمیل کپی شد.") }
-                        }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.size(6.dp)); Text("کپی ایمیل")
-                        }
+                    OutlinedButton(onClick = { openEmail() }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.Email, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.size(6.dp)); Text("ارتباط از طریق ایمیل")
                     }
                     ProductLink("تلگرام", "@Parsaappsadmin") { openWeb(TELEGRAM) }
                     ProductLink("اینستاگرام", "@parsa_apps") { openWeb(INSTAGRAM) }
-                    ProductLink("گیت‌هاب", "github.com/Parsa-apps") { openWeb(GITHUB) }
                 }
             }
             item {
@@ -306,6 +286,22 @@ private fun SectionTitle(title: String) {
 @Composable
 private fun BodyText(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun ComingSoonProduct() {
+    OutlinedButton(
+        onClick = {},
+        enabled = false,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("به‌زودی", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text("محصول جدید پارسا اپس", style = MaterialTheme.typography.labelMedium)
+        }
+    }
 }
 
 @Composable
