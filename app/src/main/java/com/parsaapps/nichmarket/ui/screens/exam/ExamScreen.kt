@@ -65,6 +65,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.parsaapps.nichmarket.Graph
+import com.parsaapps.nichmarket.data.PackAccessPolicy
 import com.parsaapps.nichmarket.data.analysis.examSession
 import com.parsaapps.nichmarket.data.analysis.elapsedExamSeconds
 import com.parsaapps.nichmarket.data.analysis.nextQuestionIndex
@@ -168,8 +169,8 @@ class ExamViewModel : ViewModel() {
         val source = Graph.repository.findPack(requestedPackId)
             ?: Graph.userStore.customPacks.first().firstOrNull { it.id == requestedPackId }
             ?: throw IllegalStateException("Question pack not found")
-        if (source.sku != null && source.sku !in Graph.userStore.purchasedSkus.first()) {
-            throw SecurityException("Package is not purchased")
+        if (!PackAccessPolicy.canOpen(source, Graph.userStore.purchasedSkus.first())) {
+            throw SecurityException("Package is not purchased or access is not verified")
         }
         val p = examSession(source, requestedLimit)
         require(p.questions.isNotEmpty() && p.durationMinutes > 0)
