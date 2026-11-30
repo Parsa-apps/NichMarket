@@ -32,6 +32,12 @@ class SupabaseSyncRepository(
         }
         val session = auth.currentSession()
             ?: return@withContext SyncResult(false, "ابتدا وارد حساب کاربری شوید.")
+        if (!userStore.claimSyncOwner(session.userId)) {
+            return@withContext SyncResult(
+                false,
+                "اطلاعات محلی قبلاً به حساب دیگری متصل شده است؛ برای جلوگیری از انتقال اطلاعات بین حساب‌ها، همگام‌سازی متوقف شد."
+            )
+        }
         try {
             val remoteBookmarks = readBookmarks(session.accessToken, session.userId)
             val remoteAttempts = readAttempts(session.accessToken, session.userId)
