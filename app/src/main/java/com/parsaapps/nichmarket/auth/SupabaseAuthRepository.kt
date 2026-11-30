@@ -162,7 +162,11 @@ class SupabaseAuthRepository(
             if (status !in 200..299) {
                 throw IOException(parsed.optString("msg").ifBlank {
                     parsed.optString("message").ifBlank {
-                        parsed.optString("error_description").ifBlank { "خطای ارتباط با سرور ($status)" }
+                        parsed.optString("error_description").ifBlank {
+                        parsed.optString("error").ifBlank {
+                            parsed.optString("code").ifBlank { "خطای ارتباط با سرور ($status)" }
+                        }
+                    }
                     }
                 })
             }
