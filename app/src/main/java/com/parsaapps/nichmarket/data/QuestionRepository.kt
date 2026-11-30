@@ -172,7 +172,8 @@ class QuestionRepository(private val context: Context) {
             connectTimeout = 15_000
             readTimeout = 30_000
             setRequestProperty("apikey", anonKey)
-            setRequestProperty("Authorization", "Bearer $anonKey")
+            // Legacy anon keys are JWTs; modern sb_publishable keys are not bearer JWTs.
+            if (anonKey.startsWith("eyJ")) setRequestProperty("Authorization", "Bearer $anonKey")
             setRequestProperty("Accept", "application/json")
         }
         return try {
