@@ -35,7 +35,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -79,7 +78,6 @@ import com.parsaapps.nichmarket.ui.components.GradientHeader
 import com.parsaapps.nichmarket.util.toPersianDigits
 import kotlinx.coroutines.launch
 
-private const val WEBSITE = "https://parsa-apps.github.io/"
 private const val EMAIL = "farshadparsa2019@gmail.com"
 private const val TELEGRAM = "https://t.me/Parsaappsadmin"
 private const val INSTAGRAM = "https://instagram.com/parsa_apps"
@@ -133,13 +131,6 @@ fun AboutScreen() {
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
                         )
-                        Button(onClick = { openWeb(WEBSITE) }, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Filled.Language, contentDescription = null)
-                            Spacer(Modifier.size(8.dp))
-                            Text("وب‌سایت رسمی پارسا اپس")
-                        }
-                        Text("parsa-apps.github.io", style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -170,6 +161,7 @@ fun AboutScreen() {
                 AboutCard {
                     SectionTitle("ارتباط با ما")
                     BodyText("برای گزارش مشکل، پیشنهاد یا پیگیری خرید با پشتیبانی پارسا اپس در ارتباط باشید.")
+                    Text(EMAIL, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
                     OutlinedButton(onClick = { openEmail() }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Filled.Email, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp)); Text("ارتباط از طریق ایمیل")
