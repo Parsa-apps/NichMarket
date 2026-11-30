@@ -27,6 +27,8 @@ jobs:
       - name: Build debug APK
         env:
           MYKET_PUBLIC_KEY: ${{ secrets.MYKET_PUBLIC_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         shell: bash
         run: |
           set +e
@@ -208,9 +210,6 @@ jobs:
   release-apk:
     name: Signed release APK (configured repositories only)
     runs-on: ubuntu-latest
-    env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
     env:
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
       SIGNING_KEYSTORE_PATH: ${{ github.workspace }}/release.keystore
