@@ -1,5 +1,5 @@
-"""Protect the official publisher details embedded in the offline About page."""
-# Covers the exact 1024px publisher asset and the one-time RTL welcome intro.
+"""Protect publisher identity, direct support contact and per-launch welcome UX."""
+# Covers the exact 1024px publisher asset and the per-launch RTL cinematic intro.
 import struct
 import unittest
 from pathlib import Path
@@ -10,26 +10,28 @@ LOGO = ROOT / 'app/src/main/res/drawable-nodpi/parsa_apps_logo.png'
 
 
 class PublisherIdentityTest(unittest.TestCase):
-    def test_about_shows_products_without_exposing_email_or_github(self):
+    def test_about_shows_products_and_direct_support_email_without_github(self):
         text = ABOUT.read_text(encoding='utf-8')
-        for value in ('https://parsa-apps.github.io/', 'farshadparsa2019@gmail.com',
+        for value in ('farshadparsa2019@gmail.com',
                       'https://t.me/Parsaappsadmin', 'https://instagram.com/parsa_apps',
                       'فرشاد پارسا', 'جزیره فندقی', 'نیچ مارکت', 'به\u200cزودی',
-                      'ارتباط از طریق ایمیل'):
+                      'ارتباط از طریق ایمیل', 'Text(EMAIL'):
             self.assertIn(value, text)
+        self.assertNotIn('https://parsa-apps.github.io/', text)
         self.assertNotIn('https://github.com/Parsa-apps', text)
-        self.assertNotIn('Text(EMAIL', text)
-        self.assertNotIn('کپی ایمیل', text)
         self.assertNotIn('گیت‌هاب', text)
 
-    def test_cinematic_welcome_uses_persian_copy_and_bundled_font(self):
-        splash = (ROOT / 'app/src/main/java/com/parsaapps/nichmarket/ui/navigation/CinematicWelcomeScreen.kt').read_text(encoding='utf-8')
+    def test_cinematic_welcome_runs_on_each_fresh_app_launch(self):
+        splash = (ROOT / 'app/src/main/java/com/parsaapps/nichmarket/MainActivity.kt').read_text(encoding='utf-8')
         typography = (ROOT / 'app/src/main/java/com/parsaapps/nichmarket/ui/theme/Type.kt').read_text(encoding='utf-8')
+        nav = (ROOT / 'app/src/main/java/com/parsaapps/nichmarket/ui/navigation/AppNavGraph.kt').read_text(encoding='utf-8')
         self.assertIn('پارسا اپس ورود شما را به دنیای نیچ‌مارکت خوش آمد می‌گوید', splash)
         self.assertIn('Vazirmatn', typography)
         self.assertIn('R.font.vazirmatn_regular', typography)
         self.assertIn('R.drawable.parsa_apps_logo', splash)
-        self.assertIn('welcome_seen_v1', (ROOT / 'app/src/main/java/com/parsaapps/nichmarket/ui/navigation/AppNavGraph.kt').read_text(encoding='utf-8'))
+        self.assertIn('mutableStateOf(true)', splash)
+        self.assertIn('delay(4_600)', splash)
+        self.assertNotIn('welcome_seen_v1', nav)
 
     def test_brand_logo_is_a_valid_png_header(self):
         data = LOGO.read_bytes()
