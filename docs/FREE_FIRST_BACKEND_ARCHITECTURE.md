@@ -1,6 +1,6 @@
 # NichMarket — Free-First Backend Foundation
 
-Status: implementation foundation committed on `feature/free-first-backend-foundation`. The owner has created a Supabase project, reports that migrations `0001` and `0002` both returned “Success. No rows returned”, and has tested signup with a user visible in Supabase Auth. These dashboard actions are user-reported; this repository integration cannot independently inspect the private Supabase project or prove the migration state. No published release or `main` branch has been changed.
+Status: implementation foundation committed on `integration/complete-professional-build`. The owner has created a Supabase project, reports that migrations `0001` and `0002` both returned “Success. No rows returned”, and has tested signup with a user visible in Supabase Auth. These dashboard actions are user-reported; this repository integration cannot independently inspect the private Supabase project or prove the migration state. No published release or `main` branch has been changed.
 
 ## Current verified architecture
 
@@ -79,7 +79,7 @@ All user-owned rows must be protected by RLS. Admin write access must be separat
 ## Phased rollout
 
 ### Phase 0 — safety and baseline
-- Keep this work on `feature/free-first-backend-foundation`.
+- Keep this work on `integration/complete-professional-build`.
 - Capture the published baseline and existing branch heads.
 - Run the current build and tests before app changes.
 - Audit Myket purchase flow, question-pack format, and data migration needs.
