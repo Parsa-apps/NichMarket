@@ -12,7 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -248,7 +248,7 @@ fun AccountScreen() {
                     }
                     val icon = when (state.success) {
                         true -> Icons.Filled.CheckCircle
-                        false -> Icons.Filled.Error
+                        false -> Icons.Filled.Warning
                         null -> Icons.Filled.Info
                     }
                     Card(
