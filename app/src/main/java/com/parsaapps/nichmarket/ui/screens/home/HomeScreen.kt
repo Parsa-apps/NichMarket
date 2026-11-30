@@ -77,7 +77,7 @@ import com.parsaapps.nichmarket.util.toPersianDigits
 import kotlinx.coroutines.delay
 
 class HomeViewModel : ViewModel() {
-    val categories = Graph.repository.categories
+    val categories = Graph.repository.categoriesFlow
     val purchasedSkus = Graph.userStore.purchasedSkus
     val results = Graph.userStore.results
     val bookmarks = Graph.userStore.bookmarks
@@ -98,6 +98,7 @@ fun HomeScreen(
 ) {
     val vm: HomeViewModel = viewModel()
     val purchased by vm.purchasedSkus.collectAsState(initial = emptySet())
+    val categories by vm.categories.collectAsState(initial = Graph.repository.categories)
     val results by vm.results.collectAsState(initial = emptyList())
     val bookmarks by vm.bookmarks.collectAsState(initial = emptyList())
     val activeExam by vm.activeExam.collectAsState(initial = null)
@@ -105,12 +106,12 @@ fun HomeScreen(
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(60_000); now = System.currentTimeMillis() } }
     val answeredToday = remember(results, now) { answeredQuestions(recentResults(results, 1, now)) }
-    val available = vm.categories.sumOf { category ->
+    val available = categories.sumOf { category ->
         category.packages.count { it.isFree || it.sku in purchased }
     }
     var categoryQuery by rememberSaveable { mutableStateOf("") }
-    val visibleCategories = remember(vm.categories, categoryQuery) {
-        vm.categories.filter { category ->
+    val visibleCategories = remember(categories, categoryQuery) {
+        categories.filter { category ->
             matchesPersianSearch(categoryQuery, category.title, category.description,
                 category.packages.joinToString(" ") { it.title })
         }
