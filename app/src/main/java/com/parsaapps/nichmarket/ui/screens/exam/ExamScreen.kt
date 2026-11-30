@@ -67,6 +67,8 @@ class ExamViewModel : ViewModel() {
     private var startedAt: Long = 0
     private var navigated = false
     val accessDenied = MutableStateFlow(false)
+    val isLoading = MutableStateFlow(true)
+    val loadError = MutableStateFlow<String?>(null)
 
     val questions: List<Question> get() = pack?.questions.orEmpty()
     val packTitle: String get() = pack?.title.orEmpty()
@@ -82,18 +84,32 @@ class ExamViewModel : ViewModel() {
     val bookmarks = Graph.userStore.bookmarks
 
     fun load(packId: String) {
-        if (pack != null || accessDenied.value) return
+        if (pack != null) return
         viewModelScope.launch {
+            isLoading.value = true
+            loadError.value = null
             val candidate = Graph.repository.findPack(packId)
+            if (candidate == null) {
+                loadError.value = "بسته آزمون پیدا نشد. به فهرست آزمون‌ها برگردید و دوباره انتخاب کنید."
+                isLoading.value = false
+                return@launch
+            }
             val owned = Graph.userStore.purchasedSkus.first()
             if (!PackAccessPolicy.canOpen(candidate, owned)) {
                 accessDenied.value = true
+                isLoading.value = false
                 return@launch
             }
-            val p = candidate ?: return@launch
+            val p = candidate
+            if (p.questions.isEmpty()) {
+                loadError.value = "این بسته هنوز سؤال قابل اجرا ندارد."
+                isLoading.value = false
+                return@launch
+            }
             pack = p
             startedAt = System.currentTimeMillis()
             remainingSeconds.value = p.durationMinutes * 60
+            isLoading.value = false
             while (remainingSeconds.value > 0 && finishedResult.value == null) {
                 delay(1_000)
                 if (finishedResult.value == null) {
@@ -168,11 +184,13 @@ fun ExamScreen(
     onExit: () -> Unit,
     onFinished: (String) -> Unit
 ) {
-    val vm: ExamViewModel = viewModel()
+    val vm: ExamViewModel = viewModel(key = "exam-$packId")
     LaunchedEffect(packId) { vm.load(packId) }
 
     val questions = vm.questions
     val accessDenied by vm.accessDenied.collectAsState()
+    val isLoading by vm.isLoading.collectAsState()
+    val loadError by vm.loadError.collectAsState()
     val index by vm.index.collectAsState()
     val answers by vm.answers.collectAsState()
     val remaining by vm.remainingSeconds.collectAsState()
@@ -197,13 +215,21 @@ fun ExamScreen(
         return
     }
 
-    if (questions.isEmpty()) {
+    if (isLoading || questions.isEmpty()) {
         Column(
             modifier = Modifier.fillMaxSize().padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("این بسته آزمون پیدا نشد.")
+            if (isLoading) {
+                androidx.compose.material3.CircularProgressIndicator()
+                Spacer(Modifier.height(16.dp))
+                Text("در حال آماده‌سازی آزمون…")
+            } else {
+                Text(loadError ?: "آماده‌سازی آزمون انجام نشد.")
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(onClick = onExit) { Text("بازگشت به فهرست آزمون‌ها") }
+            }
         }
         return
     }
