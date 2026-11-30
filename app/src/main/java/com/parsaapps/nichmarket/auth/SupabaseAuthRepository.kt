@@ -7,6 +7,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 data class AuthOperationResult(val session: AuthSession? = null, val message: String, val success: Boolean)
 
@@ -24,7 +25,7 @@ class SupabaseAuthRepository(
         requestAuth(
             "/auth/v1/signup",
             JSONObject()
-                .put("email", email.trim())
+                .put("email", normalizeEmail(email))
                 .put("password", password)
                 .put("data", JSONObject().put("display_name", displayName.trim()))
         )
@@ -32,7 +33,7 @@ class SupabaseAuthRepository(
     suspend fun signIn(email: String, password: String): AuthOperationResult =
         requestAuth(
             "/auth/v1/token?grant_type=password",
-            JSONObject().put("email", email.trim()).put("password", password)
+            JSONObject().put("email", normalizeEmail(email)).put("password", password)
         )
 
     suspend fun recoverPassword(email: String): AuthOperationResult = withContext(Dispatchers.IO) {
@@ -43,7 +44,7 @@ class SupabaseAuthRepository(
             return@withContext AuthOperationResult(message = "ایمیل معتبر وارد کنید.", success = false)
         }
         try {
-            request("/auth/v1/recover", JSONObject().put("email", email.trim()))
+            request("/auth/v1/recover", JSONObject().put("email", normalizeEmail(email)))
             AuthOperationResult(message = "اگر حسابی با این ایمیل وجود داشته باشد، لینک بازیابی ارسال می‌شود.", success = true)
         } catch (error: Exception) {
             AuthOperationResult(message = friendlyMessage(error), success = false)
@@ -88,26 +89,45 @@ class SupabaseAuthRepository(
                     success = false
                 )
             }
-            if (body.optString("email").isBlank() || body.optString("password").length < 8) {
+            val normalizedEmail = normalizeEmail(body.optString("email"))
+            if (!normalizedEmail.matches(Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) ||
+                body.optString("password").length < 8
+            ) {
                 return@withContext AuthOperationResult(
                     message = "ایمیل معتبر و رمز عبور حداقل ۸ کاراکتری وارد کنید.",
                     success = false
                 )
             }
+            body.put("email", normalizedEmail)
             try {
                 val response = request(path, body)
+                if (path == "/auth/v1/signup") {
+                    // Supabase intentionally returns an obfuscated user for an existing,
+                    // confirmed email when email confirmations are enabled. An empty
+                    // identities array means no new account was created.
+                    val user = response.optJSONObject("user") ?: response
+                    val identities = user.optJSONArray("identities")
+                    if (identities != null && identities.length() == 0) {
+                        return@withContext AuthOperationResult(
+                            message = "این ایمیل قبلاً ثبت‌نام و تأیید شده است. به‌جای ساخت حساب جدید وارد شوید یا از بازیابی رمز عبور استفاده کنید.",
+                            success = false
+                        )
+                    }
+                }
                 val session = if (response.has("access_token")) response.toSession(body.optString("email")) else null
                 if (session != null) sessions.write(session)
                 AuthOperationResult(
                     session = session,
-                    message = if (session != null) "ورود با موفقیت انجام شد."
-                    else "حساب ساخته شد. اگر تأیید ایمیل فعال باشد، صندوق ایمیل را بررسی کنید.",
+                    message = if (session != null) "ثبت‌نام و ورود با موفقیت انجام شد."
+                    else "درخواست ثبت‌نام دریافت شد. اگر این ایمیل قبلاً حساب تأییدنشده داشته باشد، ممکن است لینک تأیید دوباره ارسال شود؛ صندوق ایمیل را بررسی کنید.",
                     success = true
                 )
             } catch (error: Exception) {
                 AuthOperationResult(message = friendlyMessage(error), success = false)
             }
         }
+
+    private fun normalizeEmail(email: String): String = email.trim().lowercase(Locale.ROOT)
 
     private fun JSONObject.toSession(fallbackEmail: String): AuthSession {
         val user = optJSONObject("user") ?: this
@@ -156,7 +176,8 @@ class SupabaseAuthRepository(
         val message = error.message.orEmpty()
         return when {
             message.contains("Invalid login credentials", true) -> "ایمیل یا رمز عبور اشتباه است."
-            message.contains("User already registered", true) -> "این ایمیل قبلاً ثبت‌نام کرده است."
+            message.contains("User already registered", true) || message.contains("email_exists", true) ||
+                message.contains("user_already_exists", true) -> "این ایمیل قبلاً ثبت‌نام کرده است. وارد شوید یا رمز عبور را بازیابی کنید."
             message.contains("Email not confirmed", true) -> "ابتدا ایمیل خود را تأیید کنید."
             message.contains("Unable to resolve host", true) -> "اتصال اینترنت برقرار نیست."
             else -> message.ifBlank { "ارتباط با سرور برقرار نشد. دوباره تلاش کنید." }
