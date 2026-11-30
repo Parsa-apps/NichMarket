@@ -4,6 +4,7 @@ import com.parsaapps.nichmarket.BuildConfig
 import com.parsaapps.nichmarket.auth.SupabaseAuthRepository
 import com.parsaapps.nichmarket.data.UserStore
 import com.parsaapps.nichmarket.data.model.ExamResult
+import com.parsaapps.nichmarket.data.model.bookmarkKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -63,7 +64,7 @@ class SupabaseSyncRepository(
         return buildSet {
             for (i in 0 until rows.length()) {
                 val row = rows.getJSONObject(i)
-                add("${row.getString("pack_id")}:${row.getInt("question_id")}")
+                add(bookmarkKey(row.getString("pack_id"), row.getInt("question_id")))
             }
         }
     }
@@ -107,13 +108,15 @@ class SupabaseSyncRepository(
         if (bookmarks.isEmpty()) return
         val rows = JSONArray()
         bookmarks.forEach { key ->
-            val separator = key.lastIndexOf(':')
+            val normalized = key.removePrefix("v2:")
+            val separator = normalized.lastIndexOf(':')
             if (separator > 0) {
-                val questionId = key.substring(separator + 1).toIntOrNull() ?: return@forEach
-                rows.put(
+                val questionId = normalized.substring(separator + 1).toIntOrNull() ?: return@forEach
+                val packId = normalized.substring(0, separator)
+                if (packId.isNotBlank()) rows.put(
                     JSONObject()
                         .put("user_id", userId)
-                        .put("pack_id", key.substring(0, separator))
+                        .put("pack_id", packId)
                         .put("question_id", questionId)
                 )
             }
