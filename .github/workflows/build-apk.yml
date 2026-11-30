@@ -38,6 +38,10 @@ jobs:
             done
           fi
           exit "$status"
+      - name: Verify store-specific APK contents and merged manifests
+        run: |
+          python3 tools/verify_store_isolation.py --apk app/build/outputs/apk/myket/debug/app-myket-debug.apk --store myket
+          python3 tools/verify_store_isolation.py --apk app/build/outputs/apk/bazaar/debug/app-bazaar-debug.apk --store bazaar
       - name: Build instrumentation test APK
         env:
           MYKET_PUBLIC_KEY: ${{ secrets.MYKET_PUBLIC_KEY }}
@@ -249,6 +253,7 @@ jobs:
           apk=app/build/outputs/apk/myket/release/app-myket-release.apk
           "$tools/apksigner" verify --verbose --print-certs "$apk"
           "$tools/aapt" dump badging "$apk" | grep -F "package: name='com.parsaapps.nichmarket' versionCode='4' versionName='1.1.2'"
+          python3 tools/verify_store_isolation.py --apk "$apk" --store myket
           jarsigner -verify app/build/outputs/bundle/myketRelease/*.aab
       - uses: actions/upload-artifact@v4
         if: env.HAS_KEYSTORE == 'true'
@@ -263,5 +268,71 @@ jobs:
         with:
           name: NichMarket-release-aab
           path: app/build/outputs/bundle/myketRelease/*.aab
+          if-no-files-found: error
+          retention-days: 60
+
+
+  bazaar-release-apk:
+    name: Signed Bazaar release (only with Bazaar-specific signing key)
+    runs-on: ubuntu-latest
+    env:
+      HAS_BAZAAR_KEYSTORE: ${{ secrets.BAZAAR_ANDROID_KEYSTORE_B64 != '' }}
+      SIGNING_KEYSTORE_PATH: ${{ github.workspace }}/bazaar-release.keystore
+      SIGNING_STORE_PASSWORD: ${{ secrets.BAZAAR_ANDROID_KEYSTORE_PASSWORD }}
+      SIGNING_KEY_ALIAS: ${{ secrets.BAZAAR_ANDROID_KEY_ALIAS }}
+      SIGNING_KEY_PASSWORD: ${{ secrets.BAZAAR_ANDROID_KEY_PASSWORD }}
+      BAZAAR_PUBLIC_KEY: ${{ secrets.BAZAAR_PUBLIC_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+    steps:
+      - name: Explain why Bazaar signing is not configured
+        if: env.HAS_BAZAAR_KEYSTORE != 'true'
+        run: echo "::notice::Bazaar signed release skipped. Add the Bazaar-specific signing secrets described in docs/STORE_RELEASE.md."
+      - uses: actions/checkout@v4
+        if: env.HAS_BAZAAR_KEYSTORE == 'true'
+      - name: Verify required Bazaar release configuration
+        if: env.HAS_BAZAAR_KEYSTORE == 'true'
+        run: |
+          test -n "$SIGNING_STORE_PASSWORD" && test -n "$SIGNING_KEY_ALIAS" && test -n "$SIGNING_KEY_PASSWORD" || { echo 'Missing Bazaar signing secret' >&2; exit 1; }
+          test -n "$BAZAAR_PUBLIC_KEY" || { echo 'Missing Bazaar public billing key secret' >&2; exit 1; }
+          python3 tools/validate_questions.py
+      - uses: actions/setup-java@v4
+        if: env.HAS_BAZAAR_KEYSTORE == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        if: env.HAS_BAZAAR_KEYSTORE == 'true'
+      - name: Decode Bazaar-only keystore
+        if: env.HAS_BAZAAR_KEYSTORE == 'true'
+        env:
+          BAZAAR_ANDROID_KEYSTORE_B64: ${{ secrets.BAZAAR_ANDROID_KEYSTORE_B64 }}
+        run: printf '%s' "$BAZAAR_ANDROID_KEYSTORE_B64" | base64 -d > "$SIGNING_KEYSTORE_PATH"
+      - name: Build signed Bazaar APK and app bundle
+        if: env.HAS_BAZAAR_KEYSTORE == 'true'
+        run: ./gradlew assembleBazaarRelease bundleBazaarRelease --stacktrace
+      - name: Verify Bazaar package, isolation and signature
+        if: env.HAS_BAZAAR_KEYSTORE == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          apk=app/build/outputs/apk/bazaar/release/app-bazaar-release.apk
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/aapt" dump badging "$apk" | grep -F "package: name='com.parsaapps.nichmarket.bazaar' versionCode='4' versionName='1.1.2'"
+          python3 tools/verify_store_isolation.py --apk "$apk" --store bazaar
+          jarsigner -verify app/build/outputs/bundle/bazaarRelease/*.aab
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_BAZAAR_KEYSTORE == 'true'
+        with:
+          name: NichMarket-Bazaar-release-apk
+          path: app/build/outputs/apk/bazaar/release/*.apk
+          if-no-files-found: error
+          retention-days: 60
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_BAZAAR_KEYSTORE == 'true'
+        with:
+          name: NichMarket-Bazaar-release-aab
+          path: app/build/outputs/bundle/bazaarRelease/*.aab
           if-no-files-found: error
           retention-days: 60
