@@ -25,10 +25,13 @@ android {
         val supabaseUrl = System.getenv("SUPABASE_URL").orEmpty().trim()
         val supabaseAnonKey = System.getenv("SUPABASE_ANON_KEY").orEmpty().trim()
         fun buildConfigString(value: String): String {
-            val escaped = value.replace("\\\\", "\\\\\\\\")
-                .replace("\\\"", "\\\\\\"")
-                .replace("\\r", "\\\\r").replace("\\n", "\\\\n").replace("\\t", "\\\\t")
-            return "\\\"$escaped\\\""
+            val escaped = value
+                .replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\r", "\\r")
+                .replace("\n", "\\n")
+                .replace("\t", "\\t")
+            return "\"$escaped\""
         }
         buildConfigField("String", "SUPABASE_URL", buildConfigString(supabaseUrl))
         buildConfigField("String", "SUPABASE_ANON_KEY", buildConfigString(supabaseAnonKey))
