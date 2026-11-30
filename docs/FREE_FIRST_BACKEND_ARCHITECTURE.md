@@ -1,6 +1,6 @@
 # NichMarket — Free-First Backend Foundation
 
-Status: implementation foundation committed on `feature/free-first-backend-foundation`. No production Supabase project has been provisioned and no published release or `main` branch is changed.
+Status: implementation foundation committed on `feature/free-first-backend-foundation`. The owner has created a Supabase project, reports that migrations `0001` and `0002` both returned “Success. No rows returned”, and has tested signup with a user visible in Supabase Auth. These dashboard actions are user-reported; this repository integration cannot independently inspect the private Supabase project or prove the migration state. No published release or `main` branch has been changed.
 
 ## Current verified architecture
 
@@ -21,11 +21,15 @@ Status: implementation foundation committed on `feature/free-first-backend-found
 - A static admin panel uploads JSON releases and publishes them through an RLS-protected RPC.
 - GitHub Actions reads `SUPABASE_URL` and `SUPABASE_ANON_KEY` secrets for builds.
 
-## Not yet production-ready
+## Current deployment state and remaining production gates
 
-- Supabase migration and secrets must be applied to an actual project and tested with real email settings.
+- Supabase project: created by the owner on the Free plan (owner-reported).
+- SQL migrations `0001_initial_schema.sql` and `0002_storage_and_publish.sql`: owner reports successful execution in SQL Editor. The “Success. No rows returned” message is consistent with successful DDL execution, but does not by itself verify every resulting table, policy, bucket, or function. Run the SQL verification checks in `supabase/SETUP_FA.md` before production use.
+- GitHub Actions secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY`: previously configured by the owner (owner-reported). The public client key is not a substitute for RLS.
+- Email Auth: signup was tested and the new user was visible under Supabase Authentication → Users (owner-reported). This does not establish that confirmation/recovery emails are deliverable to arbitrary public recipients.
+- SMTP: deliberately deferred. No paid domain or SMTP service is to be purchased or configured in the current no-cost phase. The five branded HTML templates are committed in the repository, but have not thereby been installed in the Supabase Dashboard.
 - Myket server-side receipt validation and cross-device purchase entitlements are not implemented. Client-side purchase cache must not be treated as server-verified ownership.
-- Live end-to-end tests for signup, email recovery, sync, storage access and admin publishing are pending.
+- Live end-to-end tests for email recovery/deep links, cross-account RLS isolation, sync, storage access and admin publishing remain pending.
 - Current bookmark sync is additive; deleting a local bookmark does not delete its cloud row.
 
 ## Goals
@@ -104,9 +108,15 @@ All user-owned rows must be protected by RLS. Admin write access must be separat
 - Add entitlements, restore/reconciliation, audit logs, and failure handling.
 - Configure backups/export, monitoring, privacy policy, retention, and incident recovery before broad rollout.
 
-## Free-tier caveats
+## No-cost operating mode (current decision)
 
-Free plans are capacity-limited and may pause inactive projects or omit automatic backups. A free tier is suitable for a controlled launch and validation, not a promise of unlimited production capacity. Before launch, define usage alerts, export/backup cadence, and thresholds for upgrading. Payment gateway charges, SMS, domains, and some third-party services may still cost money.
+- Keep the existing Supabase project on its Free plan. Do not enable paid add-ons, purchase a domain, or subscribe to an SMTP provider in this phase.
+- Keep account signup and sign-in available only to the extent supported by the project's current Supabase Auth email configuration and its default email sender limits. Treat this as development/testing, not dependable public email delivery.
+- Do not promise branded `Parsa Apps` From-address delivery to arbitrary users until an owned domain is authenticated (SPF/DKIM, and DMARC where supported) and an SMTP provider is configured.
+- The branded templates in `supabase/email-templates/` are source files only. They must be copied into Authentication → Email Templates manually when email delivery is ready; committing them to GitHub does not apply them to the Supabase project.
+- Revisit SMTP/domain costs only when preparing a public launch. Choose a provider based on its then-current free limits and domain-verification requirements; do not assume a free provider removes the need for domain ownership.
+
+Free plans are capacity-limited and may pause inactive projects or omit automatic backups. A free tier is suitable for controlled validation, not unlimited production capacity. Before public launch, define usage alerts, export/backup cadence, and thresholds for upgrading. Payment gateway charges, SMS, domains, and some third-party services may still cost money.
 
 ## Explicit non-goals for the first milestone
 
