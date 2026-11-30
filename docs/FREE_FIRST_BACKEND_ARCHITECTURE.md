@@ -41,11 +41,11 @@ Status: implementation foundation committed on `feature/free-first-backend-found
 5. Preserve offline exam-taking and local access to already-synced content.
 6. Start on free tiers, with no mandatory monthly bill; document quotas, pause policies, backup limitations, and upgrade triggers.
 
-## Recommended initial service choice
+## Selected initial service
 
-Use **Supabase Free** as the first candidate because this product needs PostgreSQL plus authentication, storage, and row-level security—not just a database. Confirm regional availability, account eligibility, current quotas, and project settings before creating production resources.
+The project currently uses **Supabase Free** for PostgreSQL, Auth, Storage and Row Level Security. Keep the existing project on the Free plan during the no-cost development phase. Recheck quotas, inactivity/pause behavior, backup limitations and regional availability before public launch.
 
-Alternative: **Neon Free** is a good PostgreSQL-only option if the project later adopts a separately hosted backend and authentication/storage are provided elsewhere.
+Alternative: **Neon Free** is a PostgreSQL-only option if the project later adopts a separately hosted backend and authentication/storage are provided elsewhere.
 
 Do not connect a mobile app directly to a raw PostgreSQL endpoint. Do not embed database passwords, service-role keys, or other privileged secrets in the APK.
 
@@ -64,7 +64,7 @@ Prisma is a server-side ORM and migration tool, not an Android database client o
 - Analytics/crash reporting: add only after privacy review and explicit event minimization. Do not send question answers, phone numbers, tokens, or payment secrets as analytics events.
 - Payments: Myket remains the purchase provider. Treat local DataStore purchase flags as cache only; grant account-level entitlements only after a trusted verification flow. Never trust a client-supplied SKU or success flag alone.
 
-## Proposed data domains (not yet migrated)
+## Database domains (defined in migrations; deployment status is owner-reported)
 
 - profiles: user identity metadata; no passwords stored by the app.
 - question_bank_releases: release version, status, checksum, publication time.
@@ -126,7 +126,7 @@ Free plans are capacity-limited and may pause inactive projects or omit automati
 - No mandatory account requirement for offline study.
 - No removal of the current Myket billing integration.
 - No Prisma dependency added to the Android app.
-- No production database created until ownership, region, access controls, backups, and billing terms are confirmed.
+- Do not create additional production resources or enable paid billing until ownership, region, access controls, backups, and billing terms are confirmed.
 
 ## Acceptance criteria before implementation
 
