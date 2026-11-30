@@ -21,6 +21,7 @@ class UserStore(private val context: Context) {
     private val purchasesKey = stringPreferencesKey("purchased_skus")
     private val bookmarksKey = stringPreferencesKey("bookmarks")
     private val resultsKey = stringPreferencesKey("results")
+    private val syncOwnerKey = stringPreferencesKey("sync_owner_user_id")
 
     val purchasedSkus: Flow<Set<String>> = context.dataStore.data.map { prefs ->
         decode<Set<String>>(prefs[purchasesKey]).filter(String::isNotBlank).toSet()
@@ -44,6 +45,21 @@ class UserStore(private val context: Context) {
         Set::class -> emptySet<String>() as T
         List::class -> emptyList<Any>() as T
         else -> error("Unsupported DataStore value type: ${T::class}")
+    }
+
+    /** Prevents local data from one signed-in account being uploaded to another account. */
+    suspend fun claimSyncOwner(userId: String): Boolean {
+        if (userId.isBlank()) return false
+        var allowed = false
+        context.dataStore.edit { prefs ->
+            val owner = prefs[syncOwnerKey]
+            when {
+                owner == null -> { prefs[syncOwnerKey] = userId; allowed = true }
+                owner == userId -> allowed = true
+                else -> allowed = false
+            }
+        }
+        return allowed
     }
 
     suspend fun addPurchase(sku: String) {
