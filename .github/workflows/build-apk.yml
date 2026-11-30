@@ -9,6 +9,9 @@ jobs:
   debug-apk:
     name: Validate bank and build debug APK
     runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
     steps:
       - uses: actions/checkout@v4
       - name: Validate question bank and report roadmap progress
@@ -101,6 +104,9 @@ jobs:
   release-preflight:
     name: Verify unsigned release build
     runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -125,6 +131,9 @@ jobs:
     name: Test Android on emulator
     if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Run one-time emulator validation'
     runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -199,6 +208,9 @@ jobs:
   release-apk:
     name: Signed release APK (configured repositories only)
     runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
     env:
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
       SIGNING_KEYSTORE_PATH: ${{ github.workspace }}/release.keystore
