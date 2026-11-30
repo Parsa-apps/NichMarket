@@ -52,6 +52,7 @@ data class AccountUiState(
 class AccountViewModel : ViewModel() {
     private val _state = MutableStateFlow(AccountUiState())
     val state = _state
+    private var authSubmissionInProgress = false
 
     init {
         viewModelScope.launch {
@@ -102,20 +103,29 @@ class AccountViewModel : ViewModel() {
     }
 
     private fun submit(action: suspend () -> com.parsaapps.nichmarket.auth.AuthOperationResult) {
+        // Guard at ViewModel level as well as disabling the button in Compose;
+        // rapid taps must never launch concurrent signup/sign-in requests.
+        if (authSubmissionInProgress) return
+        authSubmissionInProgress = true
         viewModelScope.launch {
             _state.value = _state.value.copy(loading = true, message = null, success = null)
-            val result = runCatching { action() }.getOrElse {
-                com.parsaapps.nichmarket.auth.AuthOperationResult(
-                    message = "ارتباط با سرور برقرار نشد. اینترنت را بررسی و دوباره تلاش کنید.",
-                    success = false
+            try {
+                val result = runCatching { action() }.getOrElse {
+                    com.parsaapps.nichmarket.auth.AuthOperationResult(
+                        message = "ارتباط با سرور برقرار نشد. اینترنت را بررسی و دوباره تلاش کنید.",
+                        success = false
+                    )
+                }
+                val currentSession = result.session ?: runCatching { Graph.auth.currentSession() }.getOrNull()
+                _state.value = AccountUiState(
+                    loading = false,
+                    session = currentSession,
+                    message = result.message,
+                    success = result.success
                 )
+            } finally {
+                authSubmissionInProgress = false
             }
-            _state.value = AccountUiState(
-                loading = false,
-                session = result.session ?: Graph.auth.currentSession(),
-                message = result.message,
-                success = result.success
-            )
         }
     }
 }
