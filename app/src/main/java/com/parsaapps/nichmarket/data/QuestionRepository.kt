@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import com.parsaapps.nichmarket.BuildConfig
 import com.parsaapps.nichmarket.data.model.Category
-import com.parsaapps.nichmarket.data.model.Question
 import com.parsaapps.nichmarket.data.model.QuestionPack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -173,6 +172,7 @@ class QuestionRepository(private val context: Context) {
             connectTimeout = 15_000
             readTimeout = 30_000
             setRequestProperty("apikey", anonKey)
+            setRequestProperty("Authorization", "Bearer $anonKey")
             setRequestProperty("Accept", "application/json")
         }
         return try {
