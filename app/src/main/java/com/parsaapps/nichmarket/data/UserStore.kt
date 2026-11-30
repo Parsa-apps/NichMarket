@@ -56,6 +56,7 @@ class UserStore(private val context: Context, private val store: DataStore<Prefe
     private val KEY_HIDE_TIMER = booleanPreferencesKey("hide_timer")
     private val KEY_DAILY_GOAL = intPreferencesKey("daily_goal")
     private val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
+    private val KEY_SYNC_OWNER = stringPreferencesKey("sync_owner_user_id")
 
     val settings: Flow<AppSettings> = store.data.map { prefs ->
         AppSettings(
@@ -277,6 +278,45 @@ class UserStore(private val context: Context, private val store: DataStore<Prefe
         store.edit { prefs ->
             val current = prefs[KEY_RESULTS]?.let { json.decodeFromString(ListSerializer(ExamResult.serializer()), it) } ?: emptyList()
             prefs[KEY_RESULTS] = json.encodeToString(ListSerializer(ExamResult.serializer()), current.filterNot { it.id == id })
+        }
+    }
+
+
+    /** Bind local data to one account; never silently transfer it to another account. */
+    suspend fun claimSyncOwner(userId: String): Boolean {
+        if (userId.isBlank()) return false
+        var allowed = false
+        store.edit { prefs ->
+            val owner = prefs[KEY_SYNC_OWNER]
+            when {
+                owner == null -> { prefs[KEY_SYNC_OWNER] = userId; allowed = true }
+                owner == userId -> allowed = true
+                else -> allowed = false
+            }
+        }
+        return allowed
+    }
+
+    /** Cloud bookmarks are merged additively; deletions require tombstones and are not synced yet. */
+    suspend fun mergeBookmarks(remote: Set<String>) {
+        if (remote.isEmpty()) return
+        store.edit { prefs ->
+            val current = prefs[KEY_BOOKMARKS]
+                ?.let { json.decodeFromString(ListSerializer(String.serializer()), it) } ?: emptyList()
+            val merged = (current.toSet() + remote).filter(String::isNotBlank).distinct()
+            prefs[KEY_BOOKMARKS] = json.encodeToString(ListSerializer(String.serializer()), merged)
+        }
+    }
+
+    /** Exam history is append-only in cloud; merge by stable result ID. */
+    suspend fun mergeResults(remote: List<ExamResult>) {
+        if (remote.isEmpty()) return
+        store.edit { prefs ->
+            val current = prefs[KEY_RESULTS]
+                ?.let { json.decodeFromString(ListSerializer(ExamResult.serializer()), it) } ?: emptyList()
+            val merged = (current + remote).distinctBy { it.id }
+                .sortedByDescending { it.date }.take(100)
+            prefs[KEY_RESULTS] = json.encodeToString(ListSerializer(ExamResult.serializer()), merged)
         }
     }
 
