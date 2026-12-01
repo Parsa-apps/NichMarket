@@ -19,16 +19,21 @@ class MyketReviewFixesTest(unittest.TestCase):
         self.assertIn("if (retry) refreshPurchases()", source)
         self.assertIn("userStore.addPurchases(owned)", source)
 
-    def test_about_products_have_no_outbound_store_links(self):
+    def test_about_products_link_only_to_myket(self):
         source = (ROOT / "app/src/main/java/com/parsaapps/nichmarket/ui/screens/about/AboutScreen.kt").read_text()
-        section = source.split('SectionTitle("محصولات و پروژه‌های پارسا اپس")', 1)[1].split('SectionTitle("ارتباط با ما")', 1)[0]
-        self.assertIn('ProductLink("جزیره فندقی"', section)
-        self.assertIn('ProductLink("نیچ مارکت"', section)
-        self.assertIn("https://myket.ir/app/com.parsaapps.amoozesh_fandoghi", section)
-        self.assertIn("https://myket.ir/app/com.parsaapps.nichmarket", section)
-        self.assertEqual(section.count("openWeb("), 2)
-        self.assertNotIn("cafebazaar.ir", section)
-        self.assertNotIn("github.com", section)
+        self.assertIn('ProductLink("جزیره فندقی"', source)
+        self.assertIn('ProductLink("نیچ مارکت"', source)
+        self.assertIn("https://myket.ir/app/com.parsaapps.amoozesh_fandoghi", source)
+        self.assertIn("https://myket.ir/app/com.parsaapps.nichmarket", source)
+        self.assertEqual(source.count("openWeb("), 3)  # helper declaration + two Myket destinations
+        self.assertNotIn("cafebazaar.ir", source)
+        self.assertNotIn("github.com", source)
+
+    def test_about_screen_has_no_external_contact_destinations(self):
+        source = (ROOT / "app/src/main/java/com/parsaapps/nichmarket/ui/screens/about/AboutScreen.kt").read_text()
+        for forbidden in ("mailto:", "t.me/", "instagram.com", "EMAIL", "TELEGRAM", "INSTAGRAM",
+                          "ارتباط با ما", "ارتباط از طریق ایمیل"):
+            self.assertNotIn(forbidden, source)
 
 
 if __name__ == "__main__":
