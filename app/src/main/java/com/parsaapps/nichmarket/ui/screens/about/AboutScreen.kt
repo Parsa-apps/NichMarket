@@ -34,11 +34,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -78,10 +76,6 @@ import com.parsaapps.nichmarket.ui.components.GradientHeader
 import com.parsaapps.nichmarket.util.toPersianDigits
 import kotlinx.coroutines.launch
 
-private const val EMAIL = "farshadparsa2019@gmail.com"
-private const val TELEGRAM = "https://t.me/Parsaappsadmin"
-private const val INSTAGRAM = "https://instagram.com/parsa_apps"
-
 @Composable
 fun AboutScreen() {
     val context = LocalContext.current
@@ -100,9 +94,6 @@ fun AboutScreen() {
         }
     }
     fun openWeb(url: String) = open(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-    fun openEmail() = open(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$EMAIL")).apply {
-        putExtra(Intent.EXTRA_SUBJECT, "پشتیبانی نیچ مارکت")
-    })
 
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         LazyColumn(
@@ -157,18 +148,6 @@ fun AboutScreen() {
                         openWeb("https://myket.ir/app/com.parsaapps.nichmarket")
                     }
                     ComingSoonProduct()
-                }
-            }
-            item {
-                AboutCard {
-                    SectionTitle("ارتباط با ما")
-                    BodyText("برای گزارش مشکل، پیشنهاد یا پیگیری خرید با پشتیبانی پارسا اپس در ارتباط باشید.")
-                    OutlinedButton(onClick = { openEmail() }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Filled.Email, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.size(6.dp)); Text("ارتباط از طریق ایمیل")
-                    }
-                    ProductLink("تلگرام", "@Parsaappsadmin") { openWeb(TELEGRAM) }
-                    ProductLink("اینستاگرام", "@parsa_apps") { openWeb(INSTAGRAM) }
                 }
             }
             item {
@@ -293,22 +272,6 @@ private fun ComingSoonProduct() {
         Column(Modifier.weight(1f)) {
             Text("به‌زودی", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
             Text("محصول جدید پارسا اپس", style = MaterialTheme.typography.labelMedium)
-        }
-    }
-}
-
-/** Non-interactive product listing for store-policy compliance. */
-@Composable
-private fun ProductInfo(title: String, subtitle: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            Text(subtitle, style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
