@@ -22,11 +22,13 @@ class MyketReviewFixesTest(unittest.TestCase):
     def test_about_products_have_no_outbound_store_links(self):
         source = (ROOT / "app/src/main/java/com/parsaapps/nichmarket/ui/screens/about/AboutScreen.kt").read_text()
         section = source.split('SectionTitle("محصولات و پروژه‌های پارسا اپس")', 1)[1].split('SectionTitle("ارتباط با ما")', 1)[0]
-        self.assertIn('ProductInfo("جزیره فندقی"', section)
-        self.assertIn('ProductInfo("نیچ مارکت"', section)
-        self.assertNotIn("openWeb(", section)
-        self.assertNotIn("https://", section)
-        self.assertNotIn("ProductLink(", section)
+        self.assertIn('ProductLink("جزیره فندقی"', section)
+        self.assertIn('ProductLink("نیچ مارکت"', section)
+        self.assertIn("https://myket.ir/app/com.parsaapps.amoozesh_fandoghi", section)
+        self.assertIn("https://myket.ir/app/com.parsaapps.nichmarket", section)
+        self.assertEqual(section.count("openWeb("), 2)
+        self.assertNotIn("cafebazaar.ir", section)
+        self.assertNotIn("github.com", section)
 
 
 if __name__ == "__main__":
