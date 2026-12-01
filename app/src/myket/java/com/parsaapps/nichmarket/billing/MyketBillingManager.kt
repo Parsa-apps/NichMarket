@@ -33,6 +33,7 @@ class MyketBillingManager(
     private val setupWaiters = mutableListOf<(Boolean) -> Unit>()
     private val inventoryWaiters = mutableListOf<(Boolean) -> Unit>()
     private var queryingInventory = false
+    private var inventoryRefreshRequested = false
     // Retained across the Myket checkout Activity so onResume can recover a missed callback.
     private var pendingSku: String? = null
 
@@ -98,7 +99,12 @@ class MyketBillingManager(
             return
         }
         if (onDone != null) inventoryWaiters.add(onDone)
-        if (queryingInventory) return
+        if (queryingInventory) {
+            // A refresh requested after returning from checkout must not be satisfied by
+            // an inventory query that started before the purchase completed.
+            inventoryRefreshRequested = true
+            return
+        }
         queryingInventory = true
         val h = helper ?: return
         var timeout: Job? = null
@@ -114,6 +120,9 @@ class MyketBillingManager(
             val waiters = inventoryWaiters.toList()
             inventoryWaiters.clear()
             waiters.forEach { it(success) }
+            val retry = inventoryRefreshRequested
+            inventoryRefreshRequested = false
+            if (retry) refreshPurchases()
         }
         timeout = scope.launch {
             delay(20_000)
@@ -131,7 +140,7 @@ class MyketBillingManager(
                                 if (awaiting in owned) {
                                     pendingSku = null
                                     _purchaseState.value = PurchaseState.Success(awaiting)
-                                } else {
+                                } else if (!inventoryRefreshRequested) {
                                     pendingSku = null
                                     _purchaseState.value = PurchaseState.Error(
                                         "مایکت هنوز خرید این بسته را در فهرست خریدهای تأییدشده ثبت نکرده است. از گزینه بازیابی خریدها دوباره بررسی کنید."
@@ -218,6 +227,7 @@ class MyketBillingManager(
         helper = null
         billingReady.value = false
         queryingInventory = false
+        inventoryRefreshRequested = false
         pendingSku = null
         val waiters = setupWaiters.toList() + inventoryWaiters.toList()
         setupWaiters.clear()
