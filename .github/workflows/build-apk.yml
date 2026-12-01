@@ -224,6 +224,66 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         if: env.HAS_KEYSTORE == 'true'
+      - name: Install the new Persian NichMarket launcher artwork
+        if: env.HAS_KEYSTORE == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet Pillow
+          curl --fail --location --silent --show-error \
+            "https://raw.githubusercontent.com/Parsa-apps/NichMarket/main/app/src/main/file_00000000e2e08210941cdc99d22af564.png" \
+            --output "$RUNNER_TEMP/nichmarket-icon-source.png"
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+
+          root = Path("app/src/main/res")
+          source = Image.open(Path(__import__("os").environ["RUNNER_TEMP"]) / "nichmarket-icon-source.png").convert("RGBA")
+          alpha_box = source.getchannel("A").getbbox()
+          if not alpha_box:
+              raise SystemExit("Launcher source image is fully transparent")
+          artwork = source.crop(alpha_box)
+
+          # Legacy launcher icons: retain the complete supplied artwork and transparency.
+          legacy_sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, size in legacy_sizes.items():
+              target = root / folder
+              target.mkdir(parents=True, exist_ok=True)
+              canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+              icon = artwork.copy()
+              icon.thumbnail((size - 2, size - 2), Image.Resampling.LANCZOS)
+              canvas.alpha_composite(icon, ((size - icon.width) // 2, (size - icon.height) // 2))
+              canvas.save(target / "ic_launcher.png", optimize=True)
+              canvas.save(target / "ic_launcher_round.png", optimize=True)
+
+          # Adaptive foreground: keep all lettering and ornament inside Android's safe mask.
+          adaptive = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+          art = artwork.copy()
+          art.thumbnail((264, 264), Image.Resampling.LANCZOS)
+          adaptive.alpha_composite(art, ((432 - art.width) // 2, (432 - art.height) // 2))
+          nodpi = root / "drawable-nodpi"
+          nodpi.mkdir(parents=True, exist_ok=True)
+          adaptive.save(nodpi / "nichmarket_adaptive_foreground.png", optimize=True)
+
+          # Any-dpi vector resources would override density PNGs on older launchers.
+          for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+              (root / "mipmap-anydpi" / name).unlink(missing_ok=True)
+          print("Generated complete transparent launcher icon set from the uploaded Persian artwork.")
+          PY
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background" />
+              <foreground android:drawable="@drawable/nichmarket_adaptive_foreground" />
+          </adaptive-icon>
+          XML
+          cp app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
       - name: Verify required release configuration
         if: env.HAS_KEYSTORE == 'true'
         run: |
