@@ -17,8 +17,12 @@ class ReleaseConfigTest(unittest.TestCase):
     def test_release_identifiers(self):
         gradle = (ROOT / 'app/build.gradle.kts').read_text()
         self.assertRegex(gradle, r'applicationId\s*=\s*"com\.parsaapps\.nichmarket"')
-        self.assertRegex(gradle, r'versionCode\s*=\s*4\b')
-        self.assertRegex(gradle, r'versionName\s*=\s*"1\.1\.2"')
+        default_config = gradle.split('defaultConfig {', 1)[1].split('\n    }', 1)[0]
+        self.assertRegex(default_config, r'versionCode\s*=\s*5\b')
+        self.assertRegex(default_config, r'versionName\s*=\s*"1\.1\.3"')
+        bazaar = gradle.split('create("bazaar")', 1)[1].split('\n        }', 1)[0]
+        self.assertIn('versionCode = 4', bazaar)
+        self.assertIn('versionName = "1.1.2"', bazaar)
 
 class StoreIsolationTest(unittest.TestCase):
     def test_store_flavors_and_keys_are_separate(self):
