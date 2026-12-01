@@ -52,6 +52,14 @@ import com.parsaapps.nichmarket.ui.navigation.AppRoot
 import com.parsaapps.nichmarket.ui.theme.NichMarketTheme
 
 class MainActivity : ComponentActivity() {
+    override fun onResume() {
+        super.onResume()
+        // Myket may complete checkout in its own UI and return without recreating this Activity.
+        // Re-query owned products on every foreground return so a missed activity result cannot
+        // leave a successfully purchased non-consumable pack locked.
+        runCatching { Graph.billing.refreshPurchases() }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
