@@ -33,6 +33,8 @@ class MyketBillingManager(
     private val setupWaiters = mutableListOf<(Boolean) -> Unit>()
     private val inventoryWaiters = mutableListOf<(Boolean) -> Unit>()
     private var queryingInventory = false
+    // Retained across the Myket checkout Activity so onResume can recover a missed callback.
+    private var pendingSku: String? = null
 
     override val billingReady = MutableStateFlow(false)
     private val _purchaseState = MutableStateFlow<PurchaseState>(PurchaseState.Idle)
@@ -124,6 +126,18 @@ class MyketBillingManager(
                     scope.launch {
                         try {
                             userStore.addPurchases(owned)
+                            val awaiting = pendingSku
+                            if (awaiting != null) {
+                                if (awaiting in owned) {
+                                    pendingSku = null
+                                    _purchaseState.value = PurchaseState.Success(awaiting)
+                                } else {
+                                    pendingSku = null
+                                    _purchaseState.value = PurchaseState.Error(
+                                        "مایکت هنوز خرید این بسته را در فهرست خریدهای تأییدشده ثبت نکرده است. از گزینه بازیابی خریدها دوباره بررسی کنید."
+                                    )
+                                }
+                            }
                             finishQuery(true)
                         } catch (e: Exception) {
                             finishQuery(false)
@@ -141,6 +155,11 @@ class MyketBillingManager(
     /** شروع فرایند خرید یک بسته */
     override fun purchase(activity: Activity, sku: String) {
         val h = helper
+        if (sku !in repository.allSkus) {
+            _purchaseState.value = PurchaseState.Error("شناسه بسته معتبر نیست.")
+            return
+        }
+        if (_purchaseState.value is PurchaseState.Buying) return
         if (!publicKeyConfigured) {
             _purchaseState.value = PurchaseState.Error(
                 "کلید عمومی مایکت تنظیم نشده است. راهنما در README پروژه."
@@ -155,23 +174,27 @@ class MyketBillingManager(
             return
         }
         _purchaseState.value = PurchaseState.Buying
+        pendingSku = sku
         val payload = UUID.randomUUID().toString()
         try {
             h.launchPurchaseFlow(activity, sku, { result, purchase: Purchase? ->
                 when {
                     result.isFailure || purchase == null -> {
                         val msg = result.message.orEmpty()
+                        pendingSku = null
                         _purchaseState.value =
                             if (msg.contains("cancel", ignoreCase = true)) PurchaseState.Cancelled
                             else PurchaseState.Error(msg.ifBlank { "خرید ناموفق بود." })
                     }
                     purchase.sku != sku || purchase.developerPayload != payload -> {
+                        pendingSku = null
                         _purchaseState.value = PurchaseState.Error("خطا در تأیید صحت خرید.")
                     }
                     else -> {
                         scope.launch {
                             try {
                                 userStore.addPurchase(sku)
+                                pendingSku = null
                                 _purchaseState.value = PurchaseState.Success(sku)
                             } catch (e: Exception) {
                                 _purchaseState.value = PurchaseState.Error("ذخیره خرید ناموفق بود؛ لطفاً خریدها را بازیابی کنید.")
@@ -181,6 +204,7 @@ class MyketBillingManager(
                 }
             }, payload)
         } catch (t: Throwable) {
+            pendingSku = null
             _purchaseState.value = PurchaseState.Error("خطا در اجرای فرایند خرید: ${t.message}")
         }
     }
@@ -194,6 +218,7 @@ class MyketBillingManager(
         helper = null
         billingReady.value = false
         queryingInventory = false
+        pendingSku = null
         val waiters = setupWaiters.toList() + inventoryWaiters.toList()
         setupWaiters.clear()
         inventoryWaiters.clear()
