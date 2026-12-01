@@ -10,16 +10,15 @@ LOGO = ROOT / 'app/src/main/res/drawable-nodpi/parsa_apps_logo.png'
 
 
 class PublisherIdentityTest(unittest.TestCase):
-    def test_about_shows_products_and_direct_support_email_without_github(self):
+    def test_about_shows_products_and_email_support_without_social_or_github_links(self):
         text = ABOUT.read_text(encoding='utf-8')
-        for value in ('farshadparsa2019@gmail.com',
-                      'https://t.me/Parsaappsadmin', 'https://instagram.com/parsa_apps',
+        for value in ('farshadparsa2019@gmail.com', 'SUPPORT_EMAIL',
                       'فرشاد پارسا', 'جزیره فندقی', 'نیچ مارکت', 'به\u200cزودی',
-                      'ارتباط از طریق ایمیل', 'Text(EMAIL'):
+                      'ارتباط با پشتیبانی از طریق ایمیل', 'openSupportEmail()'):
             self.assertIn(value, text)
-        self.assertNotIn('https://parsa-apps.github.io/', text)
-        self.assertNotIn('https://github.com/Parsa-apps', text)
-        self.assertNotIn('گیت‌هاب', text)
+        for forbidden in ('https://t.me/', 'https://instagram.com/', 'https://parsa-apps.github.io/',
+                          'https://github.com/Parsa-apps', 'گیت‌هاب'):
+            self.assertNotIn(forbidden, text)
 
     def test_cinematic_welcome_runs_on_each_fresh_app_launch(self):
         splash = (ROOT / 'app/src/main/java/com/parsaapps/nichmarket/MainActivity.kt').read_text(encoding='utf-8')
