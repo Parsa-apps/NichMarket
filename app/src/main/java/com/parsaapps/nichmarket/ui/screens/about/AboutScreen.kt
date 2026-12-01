@@ -81,7 +81,6 @@ import kotlinx.coroutines.launch
 private const val EMAIL = "farshadparsa2019@gmail.com"
 private const val TELEGRAM = "https://t.me/Parsaappsadmin"
 private const val INSTAGRAM = "https://instagram.com/parsa_apps"
-private const val JAZIRE_MYKET = "https://myket.ir/app/com.parsaapps.amoozesh_fandoghi"
 
 @Composable
 fun AboutScreen() {
@@ -150,10 +149,10 @@ fun AboutScreen() {
                 AboutCard {
                     SectionTitle("محصولات و پروژه‌های پارسا اپس")
                     BodyText("از یادگیری و بازی کودکان تا ابزارهای خلاق؛ هر محصول برای یک تجربه کاربردی فارسی ساخته می‌شود.")
-                    ProductLink("جزیره فندقی", "آموزش و بازی کودک") { openWeb(JAZIRE_MYKET) }
-                    ProductLink("نیچ مارکت", "آزمون‌های استخدامی و بانک سؤالات") {
-                        openWeb("https://myket.ir/app/com.parsaapps.nichmarket")
-                    }
+                    // Store-review requirement: product cards are informational only.
+                    // No APK, marketplace, website or cross-store destination is exposed here.
+                    ProductInfo("جزیره فندقی", "آموزش و بازی کودک")
+                    ProductInfo("نیچ مارکت", "آزمون‌های استخدامی و بانک سؤالات")
                     ComingSoonProduct()
                 }
             }
@@ -161,7 +160,6 @@ fun AboutScreen() {
                 AboutCard {
                     SectionTitle("ارتباط با ما")
                     BodyText("برای گزارش مشکل، پیشنهاد یا پیگیری خرید با پشتیبانی پارسا اپس در ارتباط باشید.")
-                    Text(EMAIL, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
                     OutlinedButton(onClick = { openEmail() }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Filled.Email, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp)); Text("ارتباط از طریق ایمیل")
@@ -292,6 +290,22 @@ private fun ComingSoonProduct() {
         Column(Modifier.weight(1f)) {
             Text("به‌زودی", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
             Text("محصول جدید پارسا اپس", style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+/** Non-interactive product listing for store-policy compliance. */
+@Composable
+private fun ProductInfo(title: String, subtitle: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text(subtitle, style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
