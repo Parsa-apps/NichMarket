@@ -29,10 +29,12 @@ class MyketReviewFixesTest(unittest.TestCase):
         self.assertNotIn("cafebazaar.ir", source)
         self.assertNotIn("github.com", source)
 
-    def test_about_screen_has_no_external_contact_destinations(self):
+    def test_about_screen_keeps_email_support_but_removes_social_links(self):
         source = (ROOT / "app/src/main/java/com/parsaapps/nichmarket/ui/screens/about/AboutScreen.kt").read_text()
-        for forbidden in ("mailto:", "t.me/", "instagram.com", "EMAIL", "TELEGRAM", "INSTAGRAM",
-                          "ارتباط با ما", "ارتباط از طریق ایمیل"):
+        self.assertIn('SectionTitle("پشتیبانی")', source)
+        self.assertIn('mailto:$SUPPORT_EMAIL', source)
+        self.assertIn('Text("ارتباط با پشتیبانی از طریق ایمیل")', source)
+        for forbidden in ("t.me/", "instagram.com", "TELEGRAM", "INSTAGRAM", "ارتباط با ما"):
             self.assertNotIn(forbidden, source)
 
 
