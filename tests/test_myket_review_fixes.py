@@ -15,6 +15,8 @@ class MyketReviewFixesTest(unittest.TestCase):
         self.assertIn("private var pendingSku: String? = null", source)
         self.assertIn("h.queryInventoryAsync(true, repository.allSkus)", source)
         self.assertIn("if (awaiting in owned)", source)
+        self.assertIn("inventoryRefreshRequested = true", source)
+        self.assertIn("if (retry) refreshPurchases()", source)
         self.assertIn("userStore.addPurchases(owned)", source)
 
     def test_about_products_have_no_outbound_store_links(self):
