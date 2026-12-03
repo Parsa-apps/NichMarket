@@ -1,3 +1,13 @@
 {
-  "files": ["omoomi.json", "amoozesh.json", "bank.json", "dadgostari.json"]
+  "files": [
+    "omoomi.json",
+    "amoozesh.json",
+    "bank.json",
+    "dadgostari.json",
+    "adabiat.json",
+    "it.json",
+    "maaref.json",
+    "modiriat.json",
+    "riazi.json"
+  ]
 }
