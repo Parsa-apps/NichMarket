@@ -9,35 +9,64 @@ import androidx.compose.ui.unit.sp
 // استفاده می‌شود. برای فونت وزیرمتن می‌توانید فایل ttf را در res/font قرار داده و
 // FontFamily را اینجا تنظیم کنید.
 val AppTypography = Typography(
-    headlineMedium = TextStyle(
+    headline1 = TextStyle(
+        fontWeight = FontWeight.Bold,
+        fontSize = 28.sp,
+        lineHeight = 38.sp
+    ),
+    headline2 = TextStyle(
         fontWeight = FontWeight.Bold,
         fontSize = 26.sp,
         lineHeight = 36.sp
     ),
-    titleLarge = TextStyle(
+    headline3 = TextStyle(
         fontWeight = FontWeight.Bold,
+        fontSize = 24.sp,
+        lineHeight = 32.sp
+    ),
+    headline4 = TextStyle(
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 22.sp,
+        lineHeight = 30.sp
+    ),
+    headline5 = TextStyle(
+        fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
         lineHeight = 28.sp
     ),
-    titleMedium = TextStyle(
-        fontWeight = FontWeight.SemiBold,
+    headline6 = TextStyle(
+        fontWeight = FontWeight.Medium,
+        fontSize = 18.sp,
+        lineHeight = 26.sp
+    ),
+    subtitle1 = TextStyle(
+        fontWeight = FontWeight.Medium,
         fontSize = 16.sp,
         lineHeight = 24.sp
     ),
-    bodyLarge = TextStyle(
-        fontSize = 16.sp,
-        lineHeight = 26.sp
-    ),
-    bodyMedium = TextStyle(
+    subtitle2 = TextStyle(
+        fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 22.sp
     ),
-    labelLarge = TextStyle(
+    body1 = TextStyle(
+        fontSize = 16.sp,
+        lineHeight = 24.sp
+    ),
+    body2 = TextStyle(
+        fontSize = 14.sp,
+        lineHeight = 22.sp
+    ),
+    button = TextStyle(
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp
     ),
-    labelMedium = TextStyle(
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp
+    caption = TextStyle(
+        fontSize = 12.sp,
+        lineHeight = 18.sp
+    ),
+    overline = TextStyle(
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 10.sp
     )
 )

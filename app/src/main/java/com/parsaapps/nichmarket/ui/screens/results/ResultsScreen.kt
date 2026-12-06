@@ -141,7 +141,7 @@ private fun ResultCard(result: ExamResult, onClick: () -> Unit) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(

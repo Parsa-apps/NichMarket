@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,10 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -95,7 +90,7 @@ fun BookmarksScreen() {
             }
         } else {
             items(items, key = { "${it.packId}:${it.question.id}" }) { item ->
-                BookmarkCard(item = item, onRemove = { vm.toggle(item.packId, item.question.id) })
+                BookmarkCardProfessional(item = item, onRemove = { vm.toggle(item.packId, item.question.id) })
             }
             item { Spacer(Modifier.height(80.dp)) }
         }
@@ -103,7 +98,10 @@ fun BookmarksScreen() {
 }
 
 @Composable
-private fun BookmarkCard(item: BookmarkItem, onRemove: () -> Unit) {
+private fun BookmarkCardProfessional(
+    item: BookmarkItem,
+    onRemove: () -> Unit
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -113,16 +111,32 @@ private fun BookmarkCard(item: BookmarkItem, onRemove: () -> Unit) {
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = item.packTitle,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = item.packTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.width(8.dp))
+                IconButton(onClick = onRemove) {
+                    Icon(
+                        imageVector = Icons.Filled.Favorite,
+                        contentDescription = "حذف از علاقه‌مندی‌ها",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
             Spacer(Modifier.height(6.dp))
             Text(
                 text = item.question.text,
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(8.dp))
             Text(

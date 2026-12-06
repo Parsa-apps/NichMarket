@@ -45,10 +45,13 @@ class MyketBillingManager(
         BuildConfig.IAB_PUBLIC_KEY.isNotBlank() &&
             !BuildConfig.IAB_PUBLIC_KEY.startsWith("REPLACE")
 
+    private fun isPurchaseAlreadyOwned(sku: String): Boolean =
+        userStore.purchasedSkus.value.any { it == sku }
+
     fun start() {
         if (helper != null) return
         if (!publicKeyConfigured) {
-            // کلید عمومی مایکت هنوز در app/build.gradle.kts تنظیم نشده است
+            // کلید publique مایکت 아직 در app/build.gradle.kts تنظیم نشده است
             return
         }
         val h = IabHelper(appContext, BuildConfig.IAB_PUBLIC_KEY)
@@ -91,16 +94,21 @@ class MyketBillingManager(
 
     /** شروع فرایند خرید یک بسته */
     fun purchase(activity: Activity, sku: String) {
+        // جلوگیری از فعال‌سازی مکرر خرید giàر
+        if (isPurchaseAlreadyOwned(sku)) {
+            _purchaseState.value = PurchaseState.Success(sku)
+            return
+        }
         val h = helper
         if (!publicKeyConfigured) {
             _purchaseState.value = PurchaseState.Error(
-                "کلید عمومی مایکت تنظیم نشده است. راهنما در README پروژه."
+                "کلید pública مایکت تنظیم نشده است. راهنما در README projektu."
             )
             return
         }
         if (h == null || !billingReady.value) {
             _purchaseState.value = PurchaseState.Error(
-                "اتصال به مایکت برقرار نشد. مطمئن شوید مایکت روی گوشی نصب و به حساب خود وارد شده‌اید."
+                "اتصال به مایکت برقرر نشد. مطمئن شوید مایکت روی گوشی نصب و به-account خود وارد شده‌اید."
             )
             return
         }

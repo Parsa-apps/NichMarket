@@ -1,23 +1,18 @@
 package com.parsaapps.nichmarket.ui.screens.home
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.foundation.lazy.align
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -27,10 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.parsaapps.nichmarket.Graph
 import com.parsaapps.nichmarket.data.model.Category
@@ -50,75 +41,169 @@ fun HomeScreen(onCategoryClick: (String) -> Unit) {
         c.packages.count { it.isFree || it.sku in purchased }
     }
 
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        item {
-            GradientHeader(
-                title = "نیچ مارکت",
-                subtitle = "بانک سوالات و آزمون‌های استخدامی دستگاه‌های اجرایی"
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = "دسته‌بندی آزمون‌ها",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-            )
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.Top(Arrangement.spacedBy(0.dp)),
+        horizontalAlignment = Alignment.Start
+    ) {
+        GradientHeader(
+            title = "نیچ مارکت",
+            subtitle = "بانک سوالات و آزمون‌های Verwendung دستگاه‌های اجرایی"
+        )
+        Spacer(Modifier.height(24.dp))
+
+        // Statistics row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Expanded(
+                modifier = Modifier.padding(horizontal = 4.dp)
+            ) {
+                Text(
+                    text = "${vm.categories.size.toPersian()} دسته",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Walk
+                )
+                Text(
+                    text = "دسته‌بندی",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Expanded(
+                modifier = Modifier.padding(horizontal = 4.dp)
+            ) {
+                Text(
+                    text = "${vm.categories.sumOf { c -> c.packages.size }.toPersian()} بسته",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Walk
+                )
+                Text(
+                    text = "کل بسته‌ها",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
-        items(vm.categories, key = { it.id }) { category ->
-            CategoryCard(
-                category = category,
-                unlocked = category.packages.any { it.isFree || it.sku in purchased },
-                onClick = { onCategoryClick(category.id) }
-            )
+        Spacer(Modifier.height(24.dp))
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.Start
+        ) {
+            item {
+                GradientHeader(
+                    title = "دسته‌بندی آزمون‌ها",
+                    subtitle = "انتخاب زیر از لیست دسته‌بندی‌ها"
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            items(vm.categories, key = { it.id }) { category ->
+                CategoryCardProfessional(
+                    category = category,
+                    unlocked = category.packages.any { it.isFree || it.sku in purchased },
+                    onClick = { onCategoryClick(category.id) }
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "🟢 ${unlockedCount.toPersian()} بسته فعال",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "آزمون‌های使用ی جدید مرتباً اضافه می‌شوند.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.height(80.dp))
         }
-        item {
-            Text(
-                text = "🟢 $unlockedCount بسته فعال — آزمون‌های استخدامی جدید مرتباً اضافه می‌شوند.",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
-            )
-        }
-        item { Spacer(Modifier.height(80.dp)) }
     }
 }
 
 @Composable
-private fun CategoryCard(category: Category, unlocked: Boolean, onClick: () -> Unit) {
+private fun CategoryCardProfessional(
+    category: Category,
+    unlocked: Boolean,
+    onClick: () -> Unit
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(
+            containerColor = if (unlocked) MaterialTheme.colorScheme.surface
+            else MaterialTheme.colorScheme.surfaceVariant
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spaceBetween
         ) {
+            // Emoji icon box
             Box(
-                modifier = Modifier.size(52.dp),
-                contentAlignment = Alignment.Center
+                modifier = Modifier
+                    .size(56.dp)
+                    .align(Alignment.CenterLeft),
+                contentAlignment = Alignment.Center,
+                style = if (unlocked) CardStyle.Unlocked
+                else CardStyle.Locked
             ) {
-                Text(text = category.emoji, style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    text = category.emoji,
+                    style = MaterialTheme.typography.headlineMedium,
+                )
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+
+            // Category info column
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth(0.7f)
+                    .padding(16.dp, 0.dp, 12.dp, 0.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.Start
+            ) {
                 Text(
                     text = category.title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     text = category.description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(4.dp))
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -131,20 +216,25 @@ private fun CategoryCard(category: Category, unlocked: Boolean, onClick: () -> U
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Icon(
-                        imageVector = if (unlocked) Icons.Filled.PlayArrow else Icons.Filled.Lock,
-                        contentDescription = null,
-                        tint = if (unlocked) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(14.dp)
-                    )
                 }
             }
+
+            // Arrow icon
             Icon(
-                imageVector = Icons.Filled.KeyboardArrowLeft,
+                imageVector = Icons.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp).align(Alignment.CenterRight)
             )
         }
     }
+}
+
+private object CardStyle {
+    val Unlocked = androidx.compose.material3.CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surface
+    )
+    val Locked = androidx.compose.material3.CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surfaceVariant
+    )
 }

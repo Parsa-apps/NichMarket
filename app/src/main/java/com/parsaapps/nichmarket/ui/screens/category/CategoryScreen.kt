@@ -37,11 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -123,53 +119,63 @@ fun CategoryScreen(
         }
     ) { padding ->
         if (category == null) {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(padding)
+                    .background(MaterialTheme.colorScheme.surface),
+                contentAlignment = Alignment.Center
             ) {
-                Text("این دسته‌بندی پیدا نشد.")
+                Text(
+                    text = "این دسته‌بندی پیدا نشد.",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             return@Scaffold
         }
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        Column(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.Start
         ) {
-            item {
+            // Category description
+            if (category.description.isNotBlank()) {
                 Text(
                     text = category.description,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp)
                 )
-                Spacer(Modifier.height(8.dp))
             }
-            items(category.packages, key = { it.id }) { pack ->
-                val owned = pack.isFree || (pack.sku != null && pack.sku in purchased)
-                PackCard(
-                    pack = pack,
-                    owned = owned,
-                    buying = purchaseState is PurchaseState.Buying,
-                    onBuy = {
-                        val activity = context as? Activity
-                        if (activity != null && pack.sku != null) {
-                            vm.purchase(activity, pack.sku)
-                        }
-                    },
-                    onStart = { onStartExam(pack.id) }
-                )
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(category.packages, key = { it.id }) { pack ->
+                    val owned = pack.isFree || (pack.sku != null && pack.sku in purchased)
+                    PackCardProfessional(
+                        pack = pack,
+                        owned = owned,
+                        buying = purchaseState is PurchaseState.Buying,
+                        onBuy = {
+                            val activity = context as? Activity
+                            if (activity != null && pack.sku != null) {
+                                vm.purchase(activity, pack.sku)
+                            }
+                        },
+                        onStart = { onStartExam(pack.id) }
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun PackCard(
+private fun PackCardProfessional(
     pack: QuestionPack,
     owned: Boolean,
     buying: Boolean,
@@ -188,9 +194,10 @@ private fun PackCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Header row with title and status
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -200,7 +207,8 @@ private fun PackCard(
                     text = pack.title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (pack.isFree) {
                     Text(
@@ -209,30 +217,55 @@ private fun PackCard(
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
+                } else if (owned) {
+                    Text(
+                        text = "ام aperto",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.success,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
+
+            // Description
             Text(
                 text = pack.description,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = "${pack.questions.size.toPersian()} سوال • ${pack.durationMinutes.toPersian()} دقیقه",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
+
+            // Question count and duration
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${pack.questions.size.toPersian()} سوال • ${pack.durationMinutes.toPersian()} دقیقه",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            // Action buttons
             if (owned) {
                 Button(
                     onClick = onStart,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
                 ) {
-                    Text("شروع آزمون")
+                    Text("شروع آزمون", modifier = Modifier.align(Alignment.Center))
                 }
             } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(

@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,21 +31,23 @@ fun GradientHeader(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 16.dp)
             .background(
                 Brush.verticalGradient(
                     listOf(
                         MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
                     )
                 )
             )
-            .padding(horizontal = 20.dp, vertical = 24.dp)
+            .clip(RoundedCornerShape(20.dp))
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                color = Color.White
+                color = Color.White,
+                fontWeight = FontWeight.Bold
             )
             if (subtitle != null) {
                 Text(
