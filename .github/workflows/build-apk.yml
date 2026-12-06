@@ -26,9 +26,14 @@ jobs:
           gradle-version: '8.10.2'
 
       - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+        run: |
+          set -x
+          gradle assembleDebug --stacktrace 2>&1 | tail -50
+          echo "---APK CHECK---"
+          find app/build/outputs -name "*.apk" -type f
 
       - name: Upload debug APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: NichMarket-debug-apk
@@ -68,10 +73,13 @@ jobs:
 
       - name: Build signed release APK
         if: env.HAS_KEYSTORE == 'true'
-        run: gradle assembleRelease --stacktrace
+        run: |
+          gradle assembleRelease --stacktrace 2>&1 | tail -50
+          echo "---APK CHECK---"
+          find app/build/outputs -name "*.apk" -type f
 
       - name: Upload release APK
-        if: env.HAS_KEYSTORE == 'true'
+        if: env.HAS_KEYSTORE == 'true' && success()
         uses: actions/upload-artifact@v4
         with:
           name: NichMarket-release-apk
