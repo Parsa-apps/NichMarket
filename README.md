@@ -177,3 +177,4 @@ app/src/main/java/com/parsaapps/nichmarket/
 ---
 
 *ساخته‌شده با ❤️ توسط پارسا اپس*
+build-trigger: Mon Dec  7 00:13:32 +03 2026
