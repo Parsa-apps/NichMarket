@@ -39,5 +39,7 @@ class ReturnToAppTest(unittest.TestCase):
   icon=ROOT/'app/src/main/res/drawable-nodpi/nichmarket_professional.png'
   self.assertEqual(hashlib.sha256(icon.read_bytes()).hexdigest(),'6c3daa2b9679064d72870163486edae3171ef14aff7bc6c1b1ecd6e0bfc64fc5')
   self.assertIn('NichMarket-Bazaar-UNSIGNED-OWNER-KEY-REQUIRED',workflow)
-  self.assertIn('assert_login "$package cold"',workflow)
-  self.assertIn('assert_login "$package warm"',workflow)
+  self.assertIn("bash tools/verify_account_deep_links.sh",workflow)
+  script=(ROOT/'tools/verify_account_deep_links.sh').read_text()
+  self.assertIn('assert_login "$package cold"',script)
+  self.assertIn('assert_login "$package warm"',script)
