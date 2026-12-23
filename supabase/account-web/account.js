@@ -58,8 +58,9 @@ async function finishSession(){
   if(accessToken) { try { await api('/auth/v1/logout','POST',{},true); } catch(_) {} }
   accessToken=''; tokenHash='';
 }
-function showAppLogin(){
+function showAppLogin(label='ورود به نیچ‌مارکت'){
   const link=el('open-app');
+  link.textContent=label;
   if(/Android/i.test(navigator.userAgent) && /Chrome/i.test(navigator.userAgent)){
     link.href='intent://account/login#Intent;scheme=nichmarket;S.browser_fallback_url=https%3A%2F%2Fparsa-apps.ir%2F%23projects;end';
   } else if(!/Android/i.test(navigator.userAgent)){
@@ -100,6 +101,7 @@ async function verify(){
     tokenHash=''; accessToken='';
     el('verify').hidden=true;
     status('لینک نامعتبر، استفاده‌شده یا منقضی است. لطفاً از اپ درخواست جدید ثبت کنید.',true);
+    showAppLogin('بازگشت به نیچ‌مارکت');
   }
 }
 el('verify').addEventListener('click',verify);
@@ -125,15 +127,18 @@ el('reset').addEventListener('submit',async e=>{
     showAppLogin();
   } catch(_) {
     status('تغییر رمز انجام نشد. اگر لینک منقضی شده، درخواست جدید ثبت کنید.',true);
+    showAppLogin('بازگشت به نیچ‌مارکت');
     el('submit').disabled=false;
   }
 });
 if(error){
   tokenHash=''; accessToken='';
   status('این لینک قابل استفاده نیست. لطفاً از اپ درخواست جدید ثبت کنید.',true);
+  showAppLogin('بازگشت به نیچ‌مارکت');
 }else if(known.has(kind) && (tokenHash||accessToken)){
   configureTitle(kind);
   el('verify').hidden=false;
 }else{
   tokenHash=''; accessToken='';
+  showAppLogin();
 }

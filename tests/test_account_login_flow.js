@@ -41,8 +41,8 @@ function page(kind,opts={}){
     assert.equal(p.el('password').value,'');
     assert(p.calls.some(c=>c.url.endsWith('/logout')));
   }
-  const bad=page('signup',{failure:true});await bad.el('verify').handler.click();assert.equal(bad.el('next-step').hidden,true);
-  const blank=page(null);assert.equal(blank.el('next-step').hidden,true);
+  const bad=page('signup',{failure:true});await bad.el('verify').handler.click();assert.equal(bad.el('next-step').hidden,false);assert.equal(bad.el('open-app').textContent,'بازگشت به نیچ‌مارکت');
+  const blank=page(null);assert.equal(blank.el('next-step').hidden,false);
   const desktop=page('signup',{desktop:true});await desktop.el('verify').handler.click();assert.equal(desktop.el('open-app').href,'https://parsa-apps.ir/#projects');
   console.log('ACCOUNT WEB: 9 success/error/desktop paths verified');
 })().catch(err=>{console.error(err);process.exit(1)});

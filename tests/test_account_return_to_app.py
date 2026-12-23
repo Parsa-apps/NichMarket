@@ -24,7 +24,7 @@ class ReturnToAppTest(unittest.TestCase):
   self.assertIn('navController.navigate(Routes.ACCOUNT)',nav)
   self.assertIn('registerMode = false',account)
   self.assertIn('recoveryMode = false',account)
- def test_website_fallback_visible_only_after_success(self):
+ def test_website_fallback_initially_hidden_until_flow_is_known(self):
   html=(ROOT/'supabase/account-web/index.html').read_text()
   self.assertIn('id="next-step" hidden',html)
   self.assertIn('ورود به نیچ‌مارکت',html)
