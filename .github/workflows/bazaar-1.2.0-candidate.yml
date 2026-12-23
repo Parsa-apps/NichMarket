@@ -1,0 +1,74 @@
+name: NichMarket Bazaar 1.2.0 candidate
+on:
+  push:
+    branches: [release/nichmarket-1.2.0-bazaar]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/release/nichmarket-1.2.0-bazaar'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      BAZAAR_PUBLIC_KEY: ${{ secrets.BAZAAR_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 tools/validate_questions.py
+          python3 -m unittest discover -s tests -v
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build unsigned Bazaar release and test APK
+        run: ./gradlew assembleBazaarRelease assembleBazaarDebug --stacktrace
+      - name: Verify Bazaar SDK, package, version, and store links
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/bazaar/release/app-bazaar-release-unsigned.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/aapt" dump badging "$apk" | grep -F "package: name='com.parsaapps.nichmarket.bazaar' versionCode='5' versionName='1.2.0'"
+          python3 tools/verify_store_isolation.py --apk "$apk" --store bazaar
+          python3 - "$apk" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              dex=b''.join(z.read(n) for n in z.namelist() if n.startswith('classes') and n.endswith('.dex'))
+              assert b'https://myket.ir/' not in dex
+              assert b'https://cafebazaar.ir/app/com.parsaapps.nichmarket.bazaar' in dex
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NichMarket-Bazaar-1.2.0-UNSIGNED-CANDIDATE
+          path: app/build/outputs/apk/bazaar/release/app-bazaar-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NichMarket-Bazaar-1.2.0-DEBUG-TEST
+          path: app/build/outputs/apk/bazaar/debug/app-bazaar-debug.apk
+          if-no-files-found: error
+  smoke-test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: NichMarket-Bazaar-1.2.0-DEBUG-TEST
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
+        with:
+          api-level: 29
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
+          script: |
+            adb install app-bazaar-debug.apk
+            adb shell am start -W -n com.parsaapps.nichmarket.bazaar/com.parsaapps.nichmarket.MainActivity
+            adb shell pidof com.parsaapps.nichmarket.bazaar

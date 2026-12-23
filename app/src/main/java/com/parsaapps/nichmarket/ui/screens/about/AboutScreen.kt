@@ -146,12 +146,12 @@ fun AboutScreen() {
                 AboutCard {
                     SectionTitle("محصولات و پروژه‌های پارسا اپس")
                     BodyText("از یادگیری و بازی کودکان تا ابزارهای خلاق؛ هر محصول برای یک تجربه کاربردی فارسی ساخته می‌شود.")
-                    // Store-review requirement: each product opens only its official Myket listing.
+                    // Each flavor opens only its own official store listing.
                     ProductLink("جزیره فندقی", "آموزش و بازی کودک") {
-                        openWeb("https://myket.ir/app/com.parsaapps.amoozesh_fandoghi")
+                        openWeb(BuildConfig.FANDOGHI_STORE_URL)
                     }
                     ProductLink("نیچ مارکت", "آزمون‌های استخدامی و بانک سؤالات") {
-                        openWeb("https://myket.ir/app/com.parsaapps.nichmarket")
+                        openWeb(BuildConfig.NICHMARKET_STORE_URL)
                     }
                     ComingSoonProduct()
                 }

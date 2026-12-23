@@ -19,14 +19,24 @@ class MyketReviewFixesTest(unittest.TestCase):
         self.assertIn("if (retry) refreshPurchases()", source)
         self.assertIn("userStore.addPurchases(owned)", source)
 
-    def test_about_products_link_only_to_myket(self):
+    def test_about_products_link_to_the_selected_store(self):
         source = (ROOT / "app/src/main/java/com/parsaapps/nichmarket/ui/screens/about/AboutScreen.kt").read_text()
         self.assertIn('ProductLink("جزیره فندقی"', source)
         self.assertIn('ProductLink("نیچ مارکت"', source)
-        self.assertIn("https://myket.ir/app/com.parsaapps.amoozesh_fandoghi", source)
-        self.assertIn("https://myket.ir/app/com.parsaapps.nichmarket", source)
-        self.assertEqual(source.count("openWeb("), 3)  # helper declaration + two Myket destinations
+        self.assertIn("openWeb(BuildConfig.FANDOGHI_STORE_URL)", source)
+        self.assertIn("openWeb(BuildConfig.NICHMARKET_STORE_URL)", source)
+        self.assertEqual(source.count("openWeb("), 3)
+        self.assertNotIn("myket.ir", source)
         self.assertNotIn("cafebazaar.ir", source)
+        gradle = (ROOT / "app/build.gradle.kts").read_text()
+        myket = gradle.split('create("myket")', 1)[1].split('create("bazaar")', 1)[0]
+        bazaar = gradle.split('create("bazaar")', 1)[1].split('signingConfigs', 1)[0]
+        self.assertIn("https://myket.ir/app/com.parsaapps.amoozesh_fandoghi", myket)
+        self.assertIn("https://myket.ir/app/com.parsaapps.nichmarket", myket)
+        self.assertNotIn("cafebazaar.ir", myket)
+        self.assertIn("https://cafebazaar.ir/app/com.parsaapps.amoozesh_fandoghi", bazaar)
+        self.assertIn("https://cafebazaar.ir/app/com.parsaapps.nichmarket.bazaar", bazaar)
+        self.assertNotIn("myket.ir", bazaar)
         self.assertNotIn("github.com", source)
 
     def test_about_screen_keeps_email_support_but_removes_social_links(self):

@@ -86,19 +86,23 @@ android {
             manifestPlaceholders["marketPermission"] = "ir.mservices.market.BILLING"
             buildConfigField("String", "MARKET_NAME", "\"مایکت\"")
             buildConfigField("boolean", "IS_BAZAAR", "false")
+            buildConfigField("String", "FANDOGHI_STORE_URL", "\"https://myket.ir/app/com.parsaapps.amoozesh_fandoghi\"")
+            buildConfigField("String", "NICHMARKET_STORE_URL", "\"https://myket.ir/app/com.parsaapps.nichmarket\"")
             buildConfigField("String", "IAB_PUBLIC_KEY", "\"$myketPublicKey\"")
         }
         create("bazaar") {
             dimension = "store"
             applicationIdSuffix = ".bazaar"
-            // Bazaar already has versionCode 3 uploaded; do not change Myket's version.
-            versionCode = 4
-            versionName = "1.1.2"
+            // Bazaar version 4 is already approved; retain Myket identifiers.
+            versionCode = 5
+            versionName = "1.2.0"
             manifestPlaceholders["marketApplicationId"] = "com.farsitel.bazaar"
             manifestPlaceholders["marketBindAddress"] = "ir.cafebazaar.pardakht.InAppBillingService.BIND"
             manifestPlaceholders["marketPermission"] = "com.farsitel.bazaar.permission.PAY_THROUGH_BAZAAR"
             buildConfigField("String", "MARKET_NAME", "\"کافه‌بازار\"")
             buildConfigField("boolean", "IS_BAZAAR", "true")
+            buildConfigField("String", "FANDOGHI_STORE_URL", "\"https://cafebazaar.ir/app/com.parsaapps.amoozesh_fandoghi\"")
+            buildConfigField("String", "NICHMARKET_STORE_URL", "\"https://cafebazaar.ir/app/com.parsaapps.nichmarket.bazaar\"")
             buildConfigField("String", "IAB_PUBLIC_KEY", "\"$bazaarPublicKey\"")
             resValue("string", "app_name", "نیچ مارکت | بازار")
         }
