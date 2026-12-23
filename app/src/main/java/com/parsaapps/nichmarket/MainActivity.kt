@@ -1,5 +1,6 @@
 package com.parsaapps.nichmarket
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -52,6 +53,24 @@ import com.parsaapps.nichmarket.ui.navigation.AppRoot
 import com.parsaapps.nichmarket.ui.theme.NichMarketTheme
 
 class MainActivity : ComponentActivity() {
+    // A route-only deep link; no credentials, token or account data are accepted.
+    private var accountLoginRequest by mutableStateOf(0)
+
+    private fun handleAccountLink(incoming: Intent?) {
+        val uri = incoming?.data
+        if (incoming?.action == Intent.ACTION_VIEW &&
+            uri?.scheme == "nichmarket" && uri.host == "account" &&
+            uri.path == "/login" && uri.query == null && uri.fragment == null) {
+            accountLoginRequest++
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAccountLink(intent)
+    }
+
     override fun onResume() {
         super.onResume()
         // Myket may complete checkout in its own UI and return without recreating this Activity.
@@ -62,6 +81,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleAccountLink(intent)
         enableEdgeToEdge()
         setContent {
             val settings by Graph.userStore.settings.collectAsState(initial = AppSettings())
@@ -76,13 +96,16 @@ class MainActivity : ComponentActivity() {
                 LocalDensity provides Density(density.density, density.fontScale * if (settings.largeText) 1.15f else 1f)
             ) {
                 NichMarketTheme(darkTheme = dark) {
-                    // Play the cinematic brand intro on every fresh app launch.
+                    // Play the cinematic brand intro on normal fresh launches, never on a login link.
                     // This state is intentionally in-memory only; it is never persisted.
                     var showWelcome by remember { mutableStateOf(true) }
-                    if (showWelcome) {
+                    LaunchedEffect(accountLoginRequest) {
+                        if (accountLoginRequest > 0) showWelcome = false
+                    }
+                    if (showWelcome && accountLoginRequest == 0) {
                         CinematicWelcomeScreen(onFinished = { showWelcome = false })
                     } else {
-                        AppRoot(reduceMotion = settings.reduceMotion)
+                        AppRoot(reduceMotion = settings.reduceMotion, accountLoginRequest = accountLoginRequest)
                     }
                 }
             }

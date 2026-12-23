@@ -58,6 +58,16 @@ async function finishSession(){
   if(accessToken) { try { await api('/auth/v1/logout','POST',{},true); } catch(_) {} }
   accessToken=''; tokenHash='';
 }
+function showAppLogin(){
+  const link=el('open-app');
+  if(/Android/i.test(navigator.userAgent) && /Chrome/i.test(navigator.userAgent)){
+    link.href='intent://account/login#Intent;scheme=nichmarket;S.browser_fallback_url=https%3A%2F%2Fparsa-apps.ir%2F%23projects;end';
+  } else if(!/Android/i.test(navigator.userAgent)){
+    link.href='https://parsa-apps.ir/#projects';
+    link.textContent='دریافت برنامه اندروید';
+  }
+  el('next-step').hidden=false;
+}
 async function afterVerification(){
   el('verify').hidden=true;
   if(kind==='recovery'||kind==='invite'){
@@ -73,6 +83,7 @@ async function afterVerification(){
     el('heading').textContent='درخواست شما تأیید شد';
     el('description').textContent='می‌توانید به اپ نیچ‌مارکت برگردید و وارد حساب شوید.';
     status('تأیید با موفقیت انجام شد.');
+    showAppLogin();
   }
 }
 async function verify(){
@@ -111,6 +122,7 @@ el('reset').addEventListener('submit',async e=>{
     el('heading').textContent='رمز عبور با موفقیت تغییر کرد';
     el('description').textContent='به اپ نیچ‌مارکت برگردید و با رمز جدیدتان وارد شوید.';
     status('حساب شما آماده ورود است.');
+    showAppLogin();
   } catch(_) {
     status('تغییر رمز انجام نشد. اگر لینک منقضی شده، درخواست جدید ثبت کنید.',true);
     el('submit').disabled=false;

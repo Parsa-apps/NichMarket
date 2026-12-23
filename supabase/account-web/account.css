@@ -26,6 +26,10 @@ input:focus{border-color:var(--emerald);box-shadow:0 0 0 3px #087f6525}
 .primary:disabled{opacity:.55;cursor:wait}
 .primary:focus-visible,#toggle:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #message{font-size:14px;padding:13px;border-radius:12px;background:#eef8f3;color:#0b6049;line-height:1.9}
+#next-step{margin-top:16px;text-align:center}
+.app-link{display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:54px}
+.app-help{font-size:12px;color:var(--muted);margin:12px 0 4px}
+.download-link{color:#09654f;font-size:13px;font-weight:750;text-underline-offset:3px}
 #message.error{background:#fff0ee;color:#912b2b}
 .footnote{border-top:1px solid #e4e9f0;padding-top:16px;margin:22px 0 0;font-size:12px;color:#68778a}
 footer{display:flex;flex-direction:column;align-items:center;color:#c5d4e4;font-size:12px;margin:20px 0}

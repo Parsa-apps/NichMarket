@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,12 +72,12 @@ private data class BottomItem(
 )
 
 @Composable
-fun AppRoot(reduceMotion: Boolean = false) {
-    MainNavigation(reduceMotion = reduceMotion)
+fun AppRoot(reduceMotion: Boolean = false, accountLoginRequest: Int = 0) {
+    MainNavigation(reduceMotion = reduceMotion, accountLoginRequest = accountLoginRequest)
 }
 
 @Composable
-private fun MainNavigation(reduceMotion: Boolean) {
+private fun MainNavigation(reduceMotion: Boolean, accountLoginRequest: Int) {
     val navController: NavHostController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -89,6 +90,15 @@ private fun MainNavigation(reduceMotion: Boolean) {
         BottomItem(Routes.ACCOUNT, "حساب", Icons.Filled.Person)
     )
     val showBottomBar = currentRoute in bottomItems.map { it.route }
+
+    LaunchedEffect(accountLoginRequest, backStackEntry != null) {
+        if (accountLoginRequest > 0 && backStackEntry != null && currentRoute != Routes.ACCOUNT) {
+            navController.navigate(Routes.ACCOUNT) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+            }
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -179,7 +189,7 @@ private fun MainNavigation(reduceMotion: Boolean) {
             composable(Routes.BOOKMARKS) { BookmarksScreen() }
             composable(Routes.SETTINGS) { SettingsScreen(onBack = { navController.popBackStack() }) }
             composable(Routes.ABOUT) { AboutScreen() }
-            composable(Routes.ACCOUNT) { AccountScreen() }
+            composable(Routes.ACCOUNT) { AccountScreen(accountLoginRequest = accountLoginRequest) }
         }
     }
 }

@@ -36,6 +36,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -207,7 +208,7 @@ private fun ParsaAccountHero(signedIn: Boolean) {
 }
 
 @Composable
-fun AccountScreen() {
+fun AccountScreen(accountLoginRequest: Int = 0) {
     val vm: AccountViewModel = viewModel()
     val state by vm.state.collectAsState()
     var displayName by remember { mutableStateOf("") }
@@ -217,6 +218,15 @@ fun AccountScreen() {
     var showPassword by remember { mutableStateOf(false) }
     var registerMode by remember { mutableStateOf(false) }
     var recoveryMode by remember { mutableStateOf(false) }
+    LaunchedEffect(accountLoginRequest) {
+        if (accountLoginRequest > 0) {
+            registerMode = false
+            recoveryMode = false
+            password = ""
+            confirmation = ""
+            showPassword = false
+        }
+    }
     val session = state.session
     val isEmailValid = email.matches(AccountEmail)
     val fieldColors = OutlinedTextFieldDefaults.colors(
