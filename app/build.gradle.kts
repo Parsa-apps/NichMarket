@@ -1,5 +1,6 @@
 import java.util.Base64
 import java.security.KeyFactory
+import java.security.MessageDigest
 import java.security.spec.X509EncodedKeySpec
 
 plugins {
@@ -24,6 +25,23 @@ android {
         // Public Supabase client configuration only; never embed service-role secrets.
         val supabaseUrl = System.getenv("SUPABASE_URL").orEmpty().trim()
         val supabaseAnonKey = System.getenv("SUPABASE_ANON_KEY").orEmpty().trim()
+        if (supabaseUrl == "https://parsa-apps.ir/nichmarket-api") {
+            require(supabaseAnonKey.isNotEmpty()) { "Ferdowsi public anon key is required; refusing an unusable account build" }
+            val configuredAnonHash = MessageDigest.getInstance("SHA-256")
+                .digest(supabaseAnonKey.toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+            require(configuredAnonHash == "20cd6d1f522def410f10f861640c12736dc27c67900bbb7d52e07d2efdec487b") {
+                "Ferdowsi public anon key does not match the verified deployment"
+            }
+
+            val jwtParts = supabaseAnonKey.split(".")
+            require(jwtParts.size == 3) { "Ferdowsi anon key must be a legacy anon JWT" }
+            val claims = String(Base64.getUrlDecoder().decode(jwtParts[1]), Charsets.UTF_8)
+            require(Regex("""["]role["]\s*:\s*["]anon["]""").containsMatchIn(claims)) {
+                "Only the public anon role may be embedded in the Android app"
+            }
+        }
+
         fun buildConfigString(value: String): String {
             val escaped = value
                 .replace("\\", "\\\\")

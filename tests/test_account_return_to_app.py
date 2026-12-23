@@ -1,4 +1,4 @@
-import unittest
+import unittest, hashlib
 from pathlib import Path
 import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[1]
@@ -29,3 +29,15 @@ class ReturnToAppTest(unittest.TestCase):
   self.assertIn('id="next-step" hidden',html)
   self.assertIn('ورود به نیچ‌مارکت',html)
   self.assertIn('https://parsa-apps.ir/#projects',html)
+
+ def test_release_requires_ferdowsi_public_anon_and_approved_icon(self):
+  gradle=(ROOT/'app/build.gradle.kts').read_text()
+  workflow=(ROOT/'.github/workflows/build-apk.yml').read_text()
+  self.assertIn('Ferdowsi public anon key is required',gradle)
+  self.assertIn('Only the public anon role may be embedded',gradle)
+  self.assertNotIn('nichmarket-icon-source.png',workflow)
+  icon=ROOT/'app/src/main/res/drawable-nodpi/nichmarket_professional.png'
+  self.assertEqual(hashlib.sha256(icon.read_bytes()).hexdigest(),'6c3daa2b9679064d72870163486edae3171ef14aff7bc6c1b1ecd6e0bfc64fc5')
+  self.assertIn('NichMarket-Bazaar-UNSIGNED-OWNER-KEY-REQUIRED',workflow)
+  self.assertIn('assert_login "$package cold"',workflow)
+  self.assertIn('assert_login "$package warm"',workflow)
