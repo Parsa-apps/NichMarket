@@ -19,8 +19,8 @@ android {
         minSdk = 24
         targetSdk = 35
         testInstrumentationRunner = "com.parsaapps.nichmarket.IsolatedTestRunner"
-        versionCode = 6
-        versionName = "1.1.4"
+        versionCode = 7
+        versionName = "1.2.1"
 
         // Public Supabase client configuration only; never embed service-role secrets.
         val supabaseUrl = System.getenv("SUPABASE_URL").orEmpty().trim()
