@@ -11,8 +11,8 @@ jobs:
     name: Validate bank and build debug APK
     runs-on: ubuntu-latest
     env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      SUPABASE_URL: https://parsa-apps.ir/nichmarket-api
+      SUPABASE_ANON_KEY: ${{ secrets.NICHMARKET_FERDOWSI_ANON_KEY }}
     steps:
       - uses: actions/checkout@v4
       - name: Validate question bank and report roadmap progress
@@ -110,8 +110,8 @@ jobs:
     name: Verify unsigned release build
     runs-on: ubuntu-latest
     env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      SUPABASE_URL: https://parsa-apps.ir/nichmarket-api
+      SUPABASE_ANON_KEY: ${{ secrets.NICHMARKET_FERDOWSI_ANON_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -137,8 +137,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Run one-time emulator validation'
     runs-on: ubuntu-latest
     env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      SUPABASE_URL: https://parsa-apps.ir/nichmarket-api
+      SUPABASE_ANON_KEY: ${{ secrets.NICHMARKET_FERDOWSI_ANON_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -220,8 +220,8 @@ jobs:
       SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       MYKET_PUBLIC_KEY: ${{ secrets.MYKET_PUBLIC_KEY }}
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      SUPABASE_URL: https://parsa-apps.ir/nichmarket-api
+      SUPABASE_ANON_KEY: ${{ secrets.NICHMARKET_FERDOWSI_ANON_KEY }}
     steps:
       - uses: actions/checkout@v4
         if: env.HAS_KEYSTORE == 'true'
@@ -343,8 +343,8 @@ jobs:
       SIGNING_KEY_ALIAS: ${{ secrets.BAZAAR_ANDROID_KEY_ALIAS }}
       SIGNING_KEY_PASSWORD: ${{ secrets.BAZAAR_ANDROID_KEY_PASSWORD }}
       BAZAAR_PUBLIC_KEY: ${{ secrets.BAZAAR_PUBLIC_KEY }}
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      SUPABASE_URL: https://parsa-apps.ir/nichmarket-api
+      SUPABASE_ANON_KEY: ${{ secrets.NICHMARKET_FERDOWSI_ANON_KEY }}
     steps:
       - name: Explain why Bazaar signing is not configured
         if: env.HAS_BAZAAR_KEYSTORE != 'true'

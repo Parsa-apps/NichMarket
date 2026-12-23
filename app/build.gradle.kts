@@ -93,9 +93,9 @@ android {
         create("bazaar") {
             dimension = "store"
             applicationIdSuffix = ".bazaar"
-            // Bazaar version 4 is already approved; retain Myket identifiers.
-            versionCode = 5
-            versionName = "1.2.0"
+            // Follow the 1.2.0 (code 5) Bazaar submission; independent Myket version remains unchanged.
+            versionCode = 6
+            versionName = "1.2.1"
             manifestPlaceholders["marketApplicationId"] = "com.farsitel.bazaar"
             manifestPlaceholders["marketBindAddress"] = "ir.cafebazaar.pardakht.InAppBillingService.BIND"
             manifestPlaceholders["marketPermission"] = "com.farsitel.bazaar.permission.PAY_THROUGH_BAZAAR"

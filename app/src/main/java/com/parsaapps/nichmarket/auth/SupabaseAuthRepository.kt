@@ -38,7 +38,7 @@ class SupabaseAuthRepository(
 
     suspend fun recoverPassword(email: String): AuthOperationResult = withContext(Dispatchers.IO) {
         if (!isConfigured) {
-            return@withContext AuthOperationResult(message = "اتصال Supabase هنوز تنظیم نشده است.", success = false)
+            return@withContext AuthOperationResult(message = "اتصال حساب پارسا اپس هنوز آماده نیست.", success = false)
         }
         if (!email.contains("@")) {
             return@withContext AuthOperationResult(message = "ایمیل معتبر وارد کنید.", success = false)
@@ -85,7 +85,7 @@ class SupabaseAuthRepository(
         withContext(Dispatchers.IO) {
             if (!isConfigured) {
                 return@withContext AuthOperationResult(
-                    message = "اتصال حساب کاربری هنوز پیکربندی نشده است. تنظیمات Supabase در راهنمای پروژه لازم است.",
+                    message = "اتصال حساب پارسا اپس موقتاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید.",
                     success = false
                 )
             }
@@ -184,7 +184,10 @@ class SupabaseAuthRepository(
                 message.contains("user_already_exists", true) -> "این ایمیل قبلاً ثبت‌نام کرده است. وارد شوید یا رمز عبور را بازیابی کنید."
             message.contains("Email not confirmed", true) -> "ابتدا ایمیل خود را تأیید کنید."
             message.contains("Unable to resolve host", true) -> "اتصال اینترنت برقرار نیست."
-            else -> message.ifBlank { "ارتباط با سرور برقرار نشد. دوباره تلاش کنید." }
+            message.contains("signup_disabled", true) || message.contains("Signups not allowed", true) -> "ثبت‌نام فعلاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید."
+            message.contains("over_email_send_rate_limit", true) || message.contains("rate limit", true) -> "تعداد درخواست‌ها زیاد است. چند دقیقه دیگر دوباره تلاش کنید."
+            message.contains("weak_password", true) -> "رمز عبور قوی‌تری انتخاب کنید."
+            else -> "ارتباط با حساب پارسا اپس برقرار نشد. دوباره تلاش کنید."
         }
     }
 }

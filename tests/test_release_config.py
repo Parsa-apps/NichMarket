@@ -21,16 +21,16 @@ class ReleaseConfigTest(unittest.TestCase):
         self.assertRegex(default_config, r'versionCode\s*=\s*6\b')
         self.assertRegex(default_config, r'versionName\s*=\s*"1\.1\.4"')
         bazaar = gradle.split('create("bazaar")', 1)[1].split('\n        }', 1)[0]
-        self.assertIn('versionCode = 5', bazaar)
-        self.assertIn('versionName = "1.2.0"', bazaar)
+        self.assertIn('versionCode = 6', bazaar)
+        self.assertIn('versionName = "1.2.1"', bazaar)
 
 class StoreIsolationTest(unittest.TestCase):
     def test_store_flavors_and_keys_are_separate(self):
         gradle = (ROOT / 'app/build.gradle.kts').read_text()
         self.assertIn('applicationIdSuffix = ".bazaar"', gradle)
         bazaar = gradle.split('create("bazaar")', 1)[1].split('\n        }', 1)[0]
-        self.assertIn('versionCode = 5', bazaar)
-        self.assertIn('versionName = "1.2.0"', bazaar)
+        self.assertIn('versionCode = 6', bazaar)
+        self.assertIn('versionName = "1.2.1"', bazaar)
         self.assertIn('providers.environmentVariable("BAZAAR_PUBLIC_KEY")', gradle)
         self.assertIn('require(bazaarPublicKey != myketPublicKey)', gradle)
         self.assertIn('config/bazaar-public-key.txt', gradle)

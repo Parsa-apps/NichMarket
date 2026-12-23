@@ -29,7 +29,7 @@ class SupabaseSyncRepository(
 
     suspend fun sync(): SyncResult = withContext(Dispatchers.IO) {
         if (!baseUrl.startsWith("https://") || anonKey.isBlank()) {
-            return@withContext SyncResult(false, "اتصال Supabase هنوز تنظیم نشده است.")
+            return@withContext SyncResult(false, "اتصال حساب پارسا اپس هنوز آماده نیست.")
         }
         val session = auth.currentSession()
             ?: return@withContext SyncResult(false, "ابتدا وارد حساب کاربری شوید.")
@@ -51,7 +51,7 @@ class SupabaseSyncRepository(
             writeAttempts(session.accessToken, session.userId, allAttempts)
             SyncResult(true, "همگام‌سازی انجام شد.", allBookmarks.size, allAttempts.size)
         } catch (error: Exception) {
-            SyncResult(false, error.message ?: "همگام‌سازی ناموفق بود.")
+            SyncResult(false, "همگام‌سازی ناموفق بود. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.")
         }
     }
 
