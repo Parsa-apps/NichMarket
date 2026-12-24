@@ -1,0 +1,111 @@
+name: Capture genuine NichMarket store screenshots
+on:
+  push:
+    branches: [qa/nichmarket-myket-store-probe]
+    paths: ['.github/workflows/nichmarket-store-screenshots.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Confirm exact source and signed candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/${{ github.repository }}/actions/runs/51471326912" --jq .head_sha)" = "cd855319ef96ab07e78110848a743f85a55a166e"
+      - uses: actions/download-artifact@v4
+        with:
+          name: NichMarket-release-apk
+          path: candidate
+          github-token: ${{ github.token }}
+          run-id: 51471326912
+      - name: Verify the exact released-candidate APK
+        run: |
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          "$signer" verify --print-certs candidate/*.apk | grep -iF 'bbc4d1cd78709a509a02ecc14bc120726faf998e2da840ec3922ce1f5d5d80f0'
+          test "$(sha256sum candidate/*.apk | cut -d' ' -f1)" = "53f2f9206122364483d42cb6fbb2807a5947fdb08e114f0a14748219dd020ab4"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prepare automated UI capture
+        run: |
+          cat > capture.py <<'PY'
+          import re, subprocess, time, xml.etree.ElementTree as ET
+          from pathlib import Path
+          P = "com.parsaapps.nichmarket"
+          out = Path("screenshots")
+          out.mkdir(exist_ok=True)
+          def adb(*args, binary=False):
+              return subprocess.run(["adb",*args],capture_output=True,check=True,timeout=50,text=not binary).stdout
+          def nodes():
+              adb("shell","uiautomator","dump","/sdcard/qa.xml")
+              raw=adb("exec-out","cat","/sdcard/qa.xml")
+              return [n.attrib for n in ET.fromstring(raw).iter("node") if n.attrib.get("package")==P]
+          def match(n, s):
+              return s in n.get("text","") or s in n.get("content-desc","")
+          def wait(s):
+              for i in range(10):
+                  n=nodes()
+                  if any(match(x,s) for x in n): return n
+                  time.sleep(1)
+              raise RuntimeError("UI not found: "+s)
+          def shot(name, anchor):
+              wait(anchor)
+              time.sleep(0.7)
+              data=adb("exec-out","screencap","-p",binary=True)
+              assert data[:8]==b"\x89PNG\r\n\x1a\n"
+              (out/(name+".png")).write_bytes(data)
+              print("CAPTURED", name)
+          def tap(s):
+              for i in range(10):
+                  for n in nodes():
+                      if match(n,s):
+                          b=list(map(int,re.findall(r"\d+",n["bounds"])))
+                          if len(b)==4 and b[2]>b[0] and b[3]>b[1]:
+                              adb("shell","input","tap",str((b[0]+b[2])//2),str((b[1]+b[3])//2))
+                              time.sleep(1)
+                              return
+                  adb("shell","input","swipe","540","1700","540","650","500")
+                  time.sleep(0.7)
+              raise RuntimeError("Target not found: "+s)
+          def home():
+              adb("shell","am","force-stop",P)
+              adb("shell","am","start","-W","-n",P+"/"+P+".MainActivity")
+              wait("یادگیری، با هدف")
+          adb("shell","wm","size","1080x2340")
+          adb("shell","wm","density","420")
+          adb("shell","settings","put","global","sysui_demo_allowed","1")
+          adb("shell","am","broadcast","-a","com.android.systemui.demo","-e","command","enter")
+          adb("shell","am","broadcast","-a","com.android.systemui.demo","-e","command","clock","-e","hhmm","1000")
+          adb("shell","am","broadcast","-a","com.android.systemui.demo","-e","command","battery","-e","level","100","-e","plugged","false")
+          home()
+          shot("01-home","یادگیری، با هدف")
+          tap("امکانات حرفه‌ای")
+          shot("02-study-planner","مرکز مدیریت مطالعه")
+          home()
+          tap("آزمون‌های عمومی استخدامی")
+          tap("شروع آزمون")
+          shot("03-practice-exam","پیشرفت آزمون")
+          PY
+      - name: Capture actual screens from signed APK
+        uses: ReactiveCircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
+          script: |
+            adb install candidate/*.apk
+            python3 capture.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NichMarket-1.2.1-real-store-screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
+          retention-days: 7
