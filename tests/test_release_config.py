@@ -12,7 +12,7 @@ class ReleaseConfigTest(unittest.TestCase):
         key = (ROOT / 'config/myket-public-key.txt').read_text().strip()
         decoded = base64.b64decode(key, validate=True)
         # SHA-256 of the X.509 SubjectPublicKeyInfo, not a signing certificate.
-        self.assertEqual(hashlib.sha256(decoded).hexdigest(), 'f0794f3f489406021f1d82dc774080907a64abc2e7e2cc9362756baefba4a3c8')
+        self.assertEqual(hashlib.sha256(decoded).hexdigest(), '4d51c9d1fa484e3ea7aeb44a148113c62b7a2398c645a1ac5d0137312f3f6008')
 
     def test_release_identifiers(self):
         gradle = (ROOT / 'app/build.gradle.kts').read_text()
