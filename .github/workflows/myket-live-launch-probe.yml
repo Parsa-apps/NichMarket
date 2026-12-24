@@ -1,0 +1,61 @@
+name: Myket official store launch probe (no purchase)
+on:
+  push:
+    branches: [qa/nichmarket-myket-store-probe]
+    paths: ['.github/workflows/myket-live-launch-probe.yml', 'tools/probe_myket_checkout.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  signed-store-launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for exact release build artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=51471326912
+          expected=cd855319ef96ab07e78110848a743f85a55a166e
+          test "$(gh api "repos/${{ github.repository }}/actions/runs/$run" --jq .head_sha)" = "$expected"
+          for i in $(seq 1 36); do
+            if gh api "repos/${{ github.repository }}/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name=="NichMarket-release-apk" and .expired==false) | .name' | grep -Fx NichMarket-release-apk; then exit 0; fi
+            sleep 15
+          done
+          echo 'Signed Myket artifact not available for exact source commit' >&2
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: NichMarket-release-apk
+          path: candidate
+          github-token: ${{ github.token }}
+          run-id: 51471326912
+      - name: Download and verify official Myket app
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 2 --max-time 120 'https://assets.myket.ir/apks/myket-1043.apk' -o myket.apk
+          echo '9db50e6565d52d93b65228208a37e57bf97b827bd7f89c3c8813228b4c683f39  myket.apk' | sha256sum -c
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          "$signer" verify --print-certs myket.apk | grep -iF '12baca1e8f69a39d1c00b1b025f8ce6e0ab5e8b04d28b0602f181cf058a78196'
+          "$signer" verify --print-certs candidate/*.apk | grep -iF 'bbc4d1cd78709a509a02ecc14bc120726faf998e2da840ec3922ce1f5d5d80f0'
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install official store and signed candidate; never complete payment
+        uses: ReactiveCircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
+          script: |
+            adb install myket.apk
+            adb install candidate/*.apk
+            adb shell pm list packages | grep -Fx 'package:ir.mservices.market'
+            adb shell pm list packages | grep -Fx 'package:com.parsaapps.nichmarket'
+            python3 tools/probe_myket_checkout.py
