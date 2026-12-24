@@ -26,7 +26,6 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK
-        env:
         shell: bash
         run: |
           set +e
@@ -43,7 +42,6 @@ jobs:
           python3 tools/verify_store_isolation.py --apk app/build/outputs/apk/myket/debug/app-myket-debug.apk --store myket
           python3 tools/verify_store_isolation.py --apk app/build/outputs/apk/bazaar/debug/app-bazaar-debug.apk --store bazaar
       - name: Build instrumentation test APK
-        env:
         shell: bash
         run: |
           set +e
