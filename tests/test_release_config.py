@@ -46,7 +46,7 @@ class StoreIsolationTest(unittest.TestCase):
     def test_receipts_must_match_store_and_app(self):
         manager = (ROOT / 'app/src/bazaar/java/com/parsaapps/nichmarket/billing/BazaarBillingManager.kt').read_text()
         self.assertIn('SecurityCheck.Enable(BuildConfig.IAB_PUBLIC_KEY)', manager)
-        self.assertIn('purchase.packageName != context.packageName', manager)
-        self.assertIn('purchase.payload != payload', manager)
+        self.assertIn('purchase.packageName == context.packageName', manager)
+        self.assertIn('purchase.payload == payload', manager)
         self.assertIn('it.purchaseState == BazaarPurchaseState.PURCHASED', manager)
         self.assertNotIn('ir.myket.billingclient', manager)

@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
         // Myket may complete checkout in its own UI and return without recreating this Activity.
         // Re-query owned products on every foreground return so a missed activity result cannot
         // leave a successfully purchased non-consumable pack locked.
-        runCatching { Graph.billing.refreshPurchases() }
+        runCatching { Graph.billing.onForeground(this) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

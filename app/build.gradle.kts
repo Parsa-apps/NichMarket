@@ -188,6 +188,7 @@ dependencies {
     "myketImplementation"(libs.myket.billing)
     "bazaarImplementation"("com.github.cafebazaar.Poolakey:poolakey:2.3.0")
 
+    testImplementation("junit:junit:4.13.2")
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

@@ -16,6 +16,7 @@ interface StoreBillingManager {
     val purchaseState: StateFlow<PurchaseState>
     fun start(onReady: ((Boolean) -> Unit)? = null)
     fun refreshPurchases(onDone: ((Boolean) -> Unit)? = null)
+    fun onForeground(activity: Activity) = refreshPurchases()
     fun purchase(activity: Activity, sku: String)
     fun resetState()
     fun dispose()

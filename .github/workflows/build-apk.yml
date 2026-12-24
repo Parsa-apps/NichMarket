@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          ./gradlew assembleMyketDebug assembleBazaarDebug --stacktrace 2>&1 | tee "$RUNNER_TEMP/nich-build.log"
+          ./gradlew testMyketDebugUnitTest testBazaarDebugUnitTest assembleMyketDebug assembleBazaarDebug --stacktrace 2>&1 | tee "$RUNNER_TEMP/nich-build.log"
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
             grep -E -i '(^e: |error:|FAILURE:|could not|what went wrong|caused by:)' "$RUNNER_TEMP/nich-build.log" | tail -8 | while IFS= read -r line; do
