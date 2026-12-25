@@ -33,12 +33,15 @@ jobs:
           set -euo pipefail
           set +x
           umask 077
-          test -n "$KS" && test -n "$PASS" && test -n "$ALIAS"
+          test -n "$KS" || { echo "Keystore secret is empty"; exit 1; }
+          test -n "$PASS" || { echo "Store password secret is empty"; exit 1; }
+          test -n "$ALIAS" || { echo "Alias secret is empty"; exit 1; }
           d=$(mktemp -d "$RUNNER_TEMP/parsa-cert.XXXXXX")
           trap 'rm -rf -- "$d"' EXIT
-          printf '%s' "$KS" | base64 -d > "$d/release.jks"
+          printf '%s' "$KS" | base64 -d > "$d/release.jks" || { echo "Keystore secret is not valid base64"; exit 1; }
           unset KS
-          keytool -exportcert -alias "$ALIAS" -keystore "$d/release.jks" -storepass:env PASS -file "$d/cert.der" >/dev/null 2>&1
+          keytool -list -keystore "$d/release.jks" -storepass:env PASS >/dev/null 2>&1 || { echo "Keystore format or store password rejected"; exit 1; }
+          keytool -exportcert -alias "$ALIAS" -keystore "$d/release.jks" -storepass:env PASS -file "$d/cert.der" >/dev/null 2>&1 || { echo "Configured alias could not export a certificate"; exit 1; }
           actual=$(sha256sum "$d/cert.der" | cut -d' ' -f1 | tr '[:lower:]' '[:upper:]')
           test "$actual" = "$EXPECTED" || { echo "$MARKET official certificate mismatch"; exit 1; }
           echo "$MARKET official certificate confirmed: $actual"
