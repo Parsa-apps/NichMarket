@@ -1,0 +1,162 @@
+name: PARSA official NichMarket baseline build
+run-name: parsa-nichmarket-official-${{ inputs.market }}-${{ inputs.request_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: Unique team request ID
+        required: true
+        type: string
+      market:
+        description: Existing verified store version, not a new update
+        required: true
+        type: choice
+        options:
+          - bazaar
+          - myket
+permissions: {}
+concurrency:
+  group: parsa-nichmarket-official-baseline
+  cancel-in-progress: false
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    outputs:
+      market: ${{ steps.validate.outputs.market }}
+      package: ${{ steps.validate.outputs.package }}
+      version: ${{ steps.validate.outputs.version }}
+    steps:
+      - id: validate
+        name: Validate fixed release identity
+        env:
+          REQUEST: ${{ inputs.request_id }}
+          MARKET: ${{ inputs.market }}
+        run: |
+          set -euo pipefail
+          [[ "$REQUEST" =~ ^[0-9a-f]{24}$ ]]
+          case "$MARKET" in
+            bazaar) pkg=com.parsaapps.nichmarket.bazaar; version=6 ;;
+            myket) pkg=com.parsaapps.nichmarket; version=7 ;;
+            *) exit 1 ;;
+          esac
+          printf 'market=%s\npackage=%s\nversion=%s\n' "$MARKET" "$pkg" "$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: cd855319ef96ab07e78110848a743f85a55a166e
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = cd855319ef96ab07e78110848a743f85a55a166e
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+          cache-disabled: true
+      - name: Verify the public anon-only backend configuration and run tests
+        env:
+          MARKET: ${{ steps.validate.outputs.market }}
+          SUPABASE_URL: https://parsa-apps.ir/nichmarket-api
+          SUPABASE_ANON_KEY: ${{ secrets.NICHMARKET_PUBLIC_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          set +x
+          test "$(printf '%s' "$SUPABASE_ANON_KEY" | sha256sum | cut -d' ' -f1)" = 20cd6d1f522def410f10f861640c12736dc27c67900bbb7d52e07d2efdec487b
+          case "$MARKET" in bazaar) flavor=Bazaar;; myket) flavor=Myket;; *) exit 1;; esac
+          gradle --no-daemon ":app:test${flavor}DebugUnitTest" ":app:assemble${flavor}Release"
+          mkdir -p intermediate
+          APK="app/build/outputs/apk/$MARKET/release/app-$MARKET-release-unsigned.apk"
+          test -s "$APK"
+          cp "$APK" intermediate/unsigned.apk
+          (cd intermediate; sha256sum unsigned.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-nichmarket-${{ steps.validate.outputs.market }}
+          path: intermediate/
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-nichmarket-${{ inputs.market }}
+          path: intermediate
+      - name: Verify exact APK identity and prepare alignment
+        env:
+          PACKAGE: ${{ inputs.market == 'myket' && 'com.parsaapps.nichmarket' || 'com.parsaapps.nichmarket.bazaar' }}
+          VERSION: ${{ inputs.market == 'myket' && '7' || '6' }}
+        run: |
+          set -euo pipefail
+          (cd intermediate; sha256sum -c SHA256SUMS)
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          if [ ! -x "$BT/apksigner" ]; then sdkmanager 'build-tools;35.0.0'; fi
+          badging=$("$BT/aapt" dump badging intermediate/unsigned.apk)
+          [[ "$badging" == *"name='$PACKAGE'"* ]]
+          [[ "$badging" == *"versionCode='$VERSION'"* ]]
+          [[ "$badging" == *"versionName='1.2.1'"* ]]
+          if "$BT/apksigner" verify intermediate/unsigned.apk >/dev/null 2>&1; then
+            echo "Unexpected already-signed APK; stopped."
+            exit 1
+          fi
+          "$BT/zipalign" -P 16 -f 4 intermediate/unsigned.apk intermediate/aligned.apk
+      - name: Sign on isolated runner and encrypt the signed artifact
+        env:
+          MARKET: ${{ inputs.market }}
+          PACKAGE: ${{ inputs.market == 'myket' && 'com.parsaapps.nichmarket' || 'com.parsaapps.nichmarket.bazaar' }}
+          VERSION: ${{ inputs.market == 'myket' && '7' || '6' }}
+          KS: ${{ secrets[inputs.market == 'myket' && 'ANDROID_KEYSTORE_B64' || 'BAZAAR_ANDROID_KEYSTORE_B64'] }}
+          PASS: ${{ secrets[inputs.market == 'myket' && 'ANDROID_KEYSTORE_PASSWORD' || 'BAZAAR_ANDROID_KEYSTORE_PASSWORD'] }}
+          ALIAS: ${{ secrets[inputs.market == 'myket' && 'ANDROID_KEY_ALIAS' || 'BAZAAR_ANDROID_KEY_ALIAS'] }}
+          KEYPASS: ${{ secrets[inputs.market == 'myket' && 'ANDROID_KEY_PASSWORD' || 'BAZAAR_ANDROID_KEY_PASSWORD'] }}
+          ARTIFACT_PASS: ${{ secrets.PARSA_ARTIFACT_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          case "$MARKET" in
+            myket) expected=bbc4d1cd78709a509a02ecc14bc120726faf998e2da840ec3922ce1f5d5d80f0 ;;
+            bazaar) expected=8217b124ec2b6cc5bb3f6e27c99af5bac4d9b3d579216d888b7228ddd3962e94 ;;
+            *) exit 1 ;;
+          esac
+          test -n "$KS" && test -n "$PASS" && test -n "$KEYPASS" && test -n "$ALIAS"
+          [[ "$ARTIFACT_PASS" =~ ^[0-9a-f]{64}$ ]]
+          d=$(mktemp -d "$RUNNER_TEMP/parsa-sign.XXXXXX")
+          trap 'rm -rf -- "$d"' EXIT
+          printf '%s' "$KS" | base64 -d > "$d/release.jks"
+          unset KS
+          keytool -exportcert -alias "$ALIAS" -keystore "$d/release.jks" -storepass:env PASS -file "$d/cert.der" >/dev/null 2>&1
+          test "$(sha256sum "$d/cert.der" | cut -d' ' -f1)" = "$expected"
+          mkdir -p "$d/final" encrypted
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          APK="$d/final/NichMarket-1.2.1-$MARKET-OFFICIAL.apk"
+          "$BT/apksigner" sign --ks "$d/release.jks" --ks-key-alias "$ALIAS" --ks-pass env:PASS --key-pass env:KEYPASS --out "$APK" intermediate/aligned.apk
+          unset PASS KEYPASS ALIAS
+          "$BT/apksigner" verify --verbose --print-certs "$APK" > "$d/final/signature.txt"
+          grep -Fq "Signer #1 certificate SHA-256 digest: $expected" "$d/final/signature.txt"
+          grep -Eq '^Verified using v2 scheme.*: true$' "$d/final/signature.txt"
+          "$BT/zipalign" -c -P 16 4 "$APK"
+          "$BT/aapt" dump badging "$APK" > "$d/final/package.txt"
+          grep -Fq "name='$PACKAGE'" "$d/final/package.txt"
+          grep -Fq "versionCode='$VERSION'" "$d/final/package.txt"
+          grep -Fq "versionName='1.2.1'" "$d/final/package.txt"
+          printf 'source=cd855319ef96ab07e78110848a743f85a55a166e\nmarket=%s\nversion=1.2.1+%s\nExisting version signing baseline only. No store publication.\n' "$MARKET" "$VERSION" > "$d/final/build-info.txt"
+          (cd "$d/final"; sha256sum *.apk > SHA256SUMS)
+          tar -C "$d/final" -czf "$d/release.tar.gz" .
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --cipher-algo AES256 --symmetric --output "encrypted/NichMarket-$MARKET-OFFICIAL.tar.gz.gpg" "$d/release.tar.gz" 3<<<"$ARTIFACT_PASS"
+          unset ARTIFACT_PASS
+          test -s "encrypted/NichMarket-$MARKET-OFFICIAL.tar.gz.gpg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NichMarket-OFFICIAL-encrypted-${{ inputs.market }}
+          path: encrypted/
+          if-no-files-found: error
+          retention-days: 7
