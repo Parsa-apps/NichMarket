@@ -1,0 +1,45 @@
+name: PARSA official certificate check
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - market: myket
+            keystore: ANDROID_KEYSTORE_B64
+            password: ANDROID_KEYSTORE_PASSWORD
+            alias: ANDROID_KEY_ALIAS
+            expected: BBC4D1CD78709A509A02ECC14BC120726FAF998E2DA840EC3922CE1F5D5D80F0
+          - market: bazaar
+            keystore: BAZAAR_ANDROID_KEYSTORE_B64
+            password: BAZAAR_ANDROID_KEYSTORE_PASSWORD
+            alias: BAZAAR_ANDROID_KEY_ALIAS
+            expected: 8217B124EC2B6CC5BB3F6E27C99AF5BAC4D9B3D579216D888B7228DDD3962E94
+    steps:
+      - name: Verify the existing store certificate; no source checkout
+        shell: bash
+        env:
+          KS: ${{ secrets[matrix.keystore] }}
+          PASS: ${{ secrets[matrix.password] }}
+          ALIAS: ${{ secrets[matrix.alias] }}
+          EXPECTED: ${{ matrix.expected }}
+          MARKET: ${{ matrix.market }}
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          test -n "$KS" && test -n "$PASS" && test -n "$ALIAS"
+          d=$(mktemp -d "$RUNNER_TEMP/parsa-cert.XXXXXX")
+          trap 'rm -rf -- "$d"' EXIT
+          printf '%s' "$KS" | base64 -d > "$d/release.jks"
+          unset KS
+          keytool -exportcert -alias "$ALIAS" -keystore "$d/release.jks" -storepass:env PASS -file "$d/cert.der" >/dev/null 2>&1
+          actual=$(sha256sum "$d/cert.der" | cut -d' ' -f1 | tr '[:lower:]' '[:upper:]')
+          test "$actual" = "$EXPECTED" || { echo "$MARKET official certificate mismatch"; exit 1; }
+          echo "$MARKET official certificate confirmed: $actual"
+          echo "No APK signed or published during this check."
